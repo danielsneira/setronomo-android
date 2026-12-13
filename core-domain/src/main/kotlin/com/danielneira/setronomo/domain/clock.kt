@@ -6,7 +6,7 @@
 // §7.1: "beatFrame(n) = originFrame + round(n * samplesPerBeat)", with samplesPerBeat a Double.
 // No beat depends on the beat before it, so drift is zero by construction.
 //
-// The tempo segments (R10) are P1.6's half of this file and are not here.
+// The tempo segments (R10, §7.7) are the second half of this file (roadmap P1.6).
 
 package com.danielneira.setronomo.domain
 
@@ -55,4 +55,88 @@ fun beatIndexAt(originFrame: Long, nowFrame: Long, sampleRate: Int, bpm: Int): L
     }
 
     return beat
+}
+
+/**
+ * A tempo from `fromBeat` onward (§7.7). A BPM change opens a new segment at the first beat not
+ * yet committed to audio, so every earlier beat keeps its frame and R10's "never skips a beat" is
+ * structural: the beat index is one unbroken count and only the spacing after `fromBeat` changes.
+ */
+data class TempoSegment(val fromBeat: Long, val bpm: Int)
+
+private fun requireSegments(segments: List<TempoSegment>) {
+    require(segments.isNotEmpty()) { "clock: segments must not be empty, there is no tempo to play" }
+    require(segments[0].fromBeat == 0L) { "clock: segments[0].fromBeat must be 0" }
+
+    for (i in 1 until segments.size) {
+        require(segments[i].fromBeat > segments[i - 1].fromBeat) {
+            "clock: segments[i].fromBeat must be strictly increasing"
+        }
+    }
+}
+
+/** The frame at which segment `index` begins; each earlier segment contributes its rounded span. */
+private fun segmentStartFrame(
+    originFrame: Long,
+    sampleRate: Int,
+    segments: List<TempoSegment>,
+    index: Int,
+): Long {
+    var start = originFrame
+
+    for (i in 0 until index) {
+        val beats = segments[i + 1].fromBeat - segments[i].fromBeat
+        start += roundHalfUp(beats * samplesPerBeat(sampleRate, segments[i].bpm))
+    }
+
+    return start
+}
+
+/** The absolute frame of beat `beatIndex` under a segmented tempo map (R10). */
+fun beatFrameInSegments(
+    originFrame: Long,
+    beatIndex: Long,
+    sampleRate: Int,
+    segments: List<TempoSegment>,
+): Long {
+    requireSegments(segments)
+    require(beatIndex >= 0) { "beatFrameInSegments: beat index must not be negative" }
+
+    var active = 0
+
+    while (active + 1 < segments.size && beatIndex >= segments[active + 1].fromBeat) {
+        active += 1
+    }
+
+    val segment = segments[active]
+    val start = segmentStartFrame(originFrame, sampleRate, segments, active)
+
+    return start + roundHalfUp((beatIndex - segment.fromBeat) * samplesPerBeat(sampleRate, segment.bpm))
+}
+
+/** The most recent beat at or before `nowFrame` under a segmented map, clamped to 0 before the origin. */
+fun beatIndexAtInSegments(
+    originFrame: Long,
+    nowFrame: Long,
+    sampleRate: Int,
+    segments: List<TempoSegment>,
+): Long {
+    requireSegments(segments)
+
+    if (nowFrame < originFrame) {
+        return 0L
+    }
+
+    var active = 0
+
+    while (active + 1 < segments.size &&
+        nowFrame >= segmentStartFrame(originFrame, sampleRate, segments, active + 1)
+    ) {
+        active += 1
+    }
+
+    val segment = segments[active]
+    val start = segmentStartFrame(originFrame, sampleRate, segments, active)
+
+    return segment.fromBeat + beatIndexAt(start, nowFrame, sampleRate, segment.bpm)
 }

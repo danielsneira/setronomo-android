@@ -7,7 +7,7 @@
 // session anchors a new origin at start; this file asserts only the arithmetic that anchoring uses.
 //
 // Every expectation is a numeric literal worked out by hand from §7.1's formula, never by re-running
-// the implementation. The tempo-segment tests (R10) are P1.6's and live with the segment half.
+// the implementation. The tempo-segment tests (R10, P1.6) sit at the end of the class.
 
 package com.danielneira.setronomo.domain
 
@@ -85,5 +85,62 @@ class ClockTest {
     @Test
     fun `a negative beat index is rejected, because beat 0 is the first beat of the run`() {
         assertFailsWith<IllegalArgumentException> { beatFrame(0L, -1L, RATE_48K, 120) }
+    }
+
+    // R10: "Changing BPM while running takes effect from the next beat without resetting the bar
+    // position, and never skips a beat." 120 BPM = 24000 frames per beat at 48 kHz, 60 BPM = 48000.
+    private val midBar = listOf(TempoSegment(0L, 120), TempoSegment(2L, 60))
+
+    @Test
+    fun `a mid-bar tempo change keeps the committed beats at their frames`() {
+        assertEquals(0L, beatFrameInSegments(0L, 0L, RATE_48K, midBar))
+        assertEquals(24_000L, beatFrameInSegments(0L, 1L, RATE_48K, midBar))
+        assertEquals(48_000L, beatFrameInSegments(0L, 2L, RATE_48K, midBar))
+    }
+
+    @Test
+    fun `a mid-bar tempo change spaces later beats at the new tempo with no lost or repeated beat`() {
+        val frames = (0L..4L).map { beatFrameInSegments(0L, it, RATE_48K, midBar) }
+
+        assertEquals(listOf(0L, 24_000L, 48_000L, 96_000L, 144_000L), frames)
+    }
+
+    @Test
+    fun `a mid-bar tempo change does not reset the bar position`() {
+        val ticks = (0L..5L).map { (it % ticksPerBar(Measure.FOUR_FOUR)).toInt() }
+
+        assertEquals(listOf(0, 1, 2, 3, 0, 1), ticks)
+        assertEquals(2L, beatIndexAtInSegments(0L, 48_000L, RATE_48K, midBar))
+        assertEquals(3L, beatIndexAtInSegments(0L, 96_000L, RATE_48K, midBar))
+    }
+
+    @Test
+    fun `the beat index across a segment boundary counts on without a gap`() {
+        assertEquals(1L, beatIndexAtInSegments(0L, 47_999L, RATE_48K, midBar))
+        assertEquals(2L, beatIndexAtInSegments(0L, 95_999L, RATE_48K, midBar))
+        assertEquals(0L, beatIndexAtInSegments(1_000L, 999L, RATE_48K, midBar))
+    }
+
+    @Test
+    fun `a segment that opens at a non-integer tempo rounds its beats from the segment start`() {
+        // 120 BPM to beat 3 ends at frame 72000; 137 BPM then gives 21021.897… per beat,
+        // so beat 5 is 72000 + round(2 * 21021.897…) = 72000 + 42044.
+        val segments = listOf(TempoSegment(0L, 120), TempoSegment(3L, 137))
+
+        assertEquals(72_000L, beatFrameInSegments(0L, 3L, RATE_48K, segments))
+        assertEquals(114_044L, beatFrameInSegments(0L, 5L, RATE_48K, segments))
+        assertEquals(5L, beatIndexAtInSegments(0L, 114_044L, RATE_48K, segments))
+        assertEquals(4L, beatIndexAtInSegments(0L, 114_043L, RATE_48K, segments))
+    }
+
+    @Test
+    fun `a malformed segment list is rejected`() {
+        assertFailsWith<IllegalArgumentException> { beatFrameInSegments(0L, 0L, RATE_48K, emptyList()) }
+        assertFailsWith<IllegalArgumentException> {
+            beatFrameInSegments(0L, 0L, RATE_48K, listOf(TempoSegment(1L, 120)))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            beatFrameInSegments(0L, 0L, RATE_48K, listOf(TempoSegment(0L, 120), TempoSegment(0L, 90)))
+        }
     }
 }
