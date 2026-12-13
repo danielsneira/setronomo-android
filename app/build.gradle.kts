@@ -96,6 +96,8 @@ dependencies {
     // ComponentActivity directly — P4.3's `MainActivity` extends it — so it is declared rather
     // than reached transitively through navigation-compose. §3's table never carried this row;
     // the catalog records it as a P0.6 addition (see its comment).
+    // The pure domain (Measure, R1-R21 arithmetic) is the data layer's and the UI's one source.
+    implementation(project(":core-domain"))
     implementation(libs.androidx.activity.compose)
     // N6's `NavHost` + `NavigationBar` (plan §9.1), 2.9.8 from §3's row.
     implementation(libs.androidx.navigation.compose)
