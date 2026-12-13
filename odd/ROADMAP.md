@@ -31,7 +31,7 @@ same session (`:tools:driftlog` in P1.7, `docs/adr/` in P2.7), for the same reas
   Ref: §10 T01, §5 R9, N3
 - [x] P0.6 — Configure `app/build.gradle.kts` — AGP, Compose BOM, SDK levels, `versionName`/`versionCode` — and record the SDK levels in §3.
   Ref: §10 T01, §3, §12.2, §13.1 item 3
-- [ ] P0.7 — Write `app/src/main/AndroidManifest.xml`: portrait only, no `<uses-permission>`, no service.
+- [x] P0.7 — Write `app/src/main/AndroidManifest.xml`: portrait only, no `<uses-permission>`, no service.
   Ref: §10 T01, N7, D8, §9.1
 
 Exit: `./gradlew :core-domain:test` runs with no Android artifact on its classpath, a planted
@@ -243,6 +243,7 @@ Recorded by the sessions below; a session records the check and its command, nev
 - [ ] P0.4 — the module script configures in a real Gradle run — plugin aliases, JDK 21 toolchain, the JUnit 5 platform, the detekt gate on the `check` path — `./gradlew :core-domain:check` (prerequisite: the `pluginManagement` repositories L7 names; the `test` half of `check` also needs P0.5's PurityTest before it runs anything)
 - [ ] P0.5 — PurityTest's four JVM tests run on the Domain suite: the real-source scan green through the P0.5→P1.1 vacuous window (asserted, not silent), a planted `System.currentTimeMillis()` red, and the missing-module case failing rather than passing — `./gradlew :core-domain:test` (prerequisites: L7's `pluginManagement` repositories and the P0.4 wiring)
 - [ ] P0.6 — the module script configures in a real Gradle run and the catalog's new aliases plus the Compose BOM resolve (prerequisite: L7's pluginManagement repositories) — `./gradlew :app:dependencies --configuration debugCompileClasspath`
+- [ ] P0.7 — the manifest is well-formed for AGP and the merged manifest carries no `<uses-permission>` and no `<service>` — `./gradlew :app:processDebugMainManifest`
 
 ## Log
 
@@ -455,3 +456,28 @@ Recorded by the sessions below; a session records the check and its command, nev
   session's own work unit stays inside the ≤400-line budget, so no history rewrite and no split
   is needed. The delivery shape for publishing (one PR vs chained slices) stays postponed to
   the owner at PR time, exactly as L8, L10 and L12 recorded.
+
+- **L15** — 2026-12-13 — P0.7 — authored `app/src/main/AndroidManifest.xml` (new, 60 lines): a
+  permission-free, service-free manifest whose one launchable activity
+  (`.MainActivity`, `android:exported="true"`, MAIN/LAUNCHER intent-filter) locks
+  `android:screenOrientation="portrait"`, with `<application android:label="Setronomo">`
+  as the only other element. The source's own `app.json` pins each value: `"orientation":
+  "portrait"`, `"name": "Setronomo"`, and the `react-native-audio-api` plugin's
+  `androidForegroundService: false` / `androidPermissions: []` (D8, N7 — foreground only, no
+  permission at all). Decisions, all provisional — owner may override: (1) the activity
+  declaration is authored now, ahead of `MainActivity.kt` (P4.3 / §10 T17), because
+  `screenOrientation` is an activity attribute — there is nowhere else to pin the portrait
+  lock in this file — and AGP's manifest merger does not resolve the class until T17 lands it;
+  (2) the launcher label is the literal `"Setronomo"`, not a `res/values` string resource,
+  because N4 keeps every user-facing string in the Kotlin `Strings` table and the label is
+  read by the launcher outside the app process; (3) no theme, icon, `allowBackup` or
+  predictive-back attribute — none is named by the plan, and the Expo plugin flags in
+  `app.json` are prebuild concerns, not surfaces this task names. Config-only task: no test
+  authored (T01's four JVM tests are P0.5's), and no Gradle command ran on this host — the
+  host forbids them. Checks observed here instead: Python's
+  `xml.etree.ElementTree.parse` exit 0 (well-formed XML), `grep -c
+  'screenOrientation="portrait"'` = 1, `grep -c` for `uses-permission` and `<service` = 0
+  (the elements are also absent; only comment prose names them), and `git status --porcelain`
+  showing the manifest as the only new file. Moved to `## Verification debt`:
+  `./gradlew :app:processDebugMainManifest`. Files touched: `app/src/main/AndroidManifest.xml`
+  (new), `odd/ROADMAP.md` (P0.7's box, one debt line, this line).
