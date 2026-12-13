@@ -336,3 +336,11 @@ Recorded by the sessions below; a session records the check and its command, nev
   result is claimed. Files touched: `build.gradle.kts` (new), `detekt.yml` (new),
   `gradle/libs.versions.toml` (`[plugins]` block only), `odd/ROADMAP.md` (P0.3's box, one debt
   line, this line).
+
+- **L8** — 2026-12-12 — slice boundary — the cumulative authored history on `develop` since
+  `main` passed the ~400-line review slice again at commit 17543f8 (P0.3; 963 insertions and 11
+  deletions, 974 authored changed lines across 7 commits, the boundary crossed with the root
+  `build.gradle.kts` and `detekt.yml` slice). Each session's own work unit stays inside the
+  ≤400-line budget, so no history rewrite and no split is needed. The delivery shape for
+  publishing (one PR vs chained slices) stays postponed to the owner at PR time, exactly as L5
+  recorded.
