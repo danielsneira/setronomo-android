@@ -448,3 +448,10 @@ Recorded by the sessions below; a session records the check and its command, nev
   the `[plugins]` header comment whose trailing clause P0.3 had left pointing forward to P0.6),
   `IMPLEMENTATION_PLAN.md` (§3 SDK-levels paragraph only), `odd/ROADMAP.md` (P0.6's box, one debt
   line, this line).
+
+- **L14** — 2026-12-13 — slice boundary — the cumulative authored history on `develop` since
+  `main` passed the ~400-line review slice again at commit 0e71edd (P0.6; 1595 authored changed
+  lines across 13 commits, the boundary crossed with the app module build script slice). Each
+  session's own work unit stays inside the ≤400-line budget, so no history rewrite and no split
+  is needed. The delivery shape for publishing (one PR vs chained slices) stays postponed to
+  the owner at PR time, exactly as L8, L10 and L12 recorded.
