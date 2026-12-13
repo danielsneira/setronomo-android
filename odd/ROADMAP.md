@@ -46,7 +46,7 @@ Every rule that is arithmetic, with no device and no Android artifact on the cla
 
 - [x] P1.1 — Write `tempo.kt` (`clampBpm`, `increment`, `decrement`) and `TempoTest` against R1.
   Ref: §10 T02, §5 R1
-- [ ] P1.2 — Write `measure.kt` (`ticksPerBar`, `accentAt`, the two-level `Accent`) and `MeasureTest`.
+- [x] P1.2 — Write `measure.kt` (`ticksPerBar`, `accentAt`, the two-level `Accent`) and `MeasureTest`.
   Ref: §10 T03, §5 R2
 - [ ] P1.3 — Write `tapTempo.kt` as a reducer over injected timestamps, and `TapTempoTest`.
   Ref: §10 T04, §5 R4
@@ -245,6 +245,7 @@ Recorded by the sessions below; a session records the check and its command, nev
 - [ ] P0.6 — the module script configures in a real Gradle run and the catalog's new aliases plus the Compose BOM resolve (prerequisite: L7's pluginManagement repositories) — `./gradlew :app:dependencies --configuration debugCompileClasspath`
 - [ ] P0.7 — the manifest is well-formed for AGP and the merged manifest carries no `<uses-permission>` and no `<service>` — `./gradlew :app:processDebugMainManifest`
 - [ ] P1.1 — TempoTest's 8 JVM tests run on the Domain suite (both bounds, exactly-30/300, round-half-up, stepping, NaN rejection) — `./gradlew :core-domain:test` (prerequisites: L7's `pluginManagement` repositories and the P0.4 wiring; this first real run also ends PurityTest's P0.5→P1.1 vacuous window by giving the scan `tempo.kt` to read)
+- [ ] P1.2 — MeasureTest's 6 JVM tests run on the Domain suite (tick counts for all four measures, the four explicit accent arrays, 6/8 accenting tick 1 and tick 4 and nothing else, exactly two accent levels, out-of-range tick rejected) — `./gradlew :core-domain:test` (same prerequisites as P1.1's line)
 
 ## Log
 
@@ -529,3 +530,34 @@ Recorded by the sessions below; a session records the check and its command, nev
   already recorded at 1688. This session's own work unit stays inside the ≤400-line budget, so
   no history rewrite and no split is needed. The delivery shape for publishing (one PR vs
   chained slices) stays postponed to the owner at PR time, exactly as L16 recorded.
+
+- **L19** — 2026-12-13 — P1.2 — authored `core-domain/src/main/kotlin/com/danielneira/setronomo/domain/measure.kt`
+  (new, 74 lines): `Measure` as an enum of the four measures — `TWO_FOUR "2/4"`, `THREE_FOUR "3/4"`,
+  `FOUR_FOUR "4/4"`, `SIX_EIGHT "6/8"`, in SPEC §6's check-constraint order, each carrying its `symbol`
+  (the exact stored string, so a value crossing the database boundary has one spelling) — `Accent` as an
+  enum of exactly the two levels R2 names, `ticksPerBar` as an exhaustive `when` over `Measure` (a fifth
+  measure fails to compile instead of falling back to a default count), and `accentAt(measure, tick)`
+  backed by a private `accentedTicks` map that holds R2's whole grouping statement (6/8 accents indices
+  0 and 3, the others index 0 only); and
+  `core-domain/src/test/kotlin/com/danielneira/setronomo/domain/MeasureTest.kt` (new, 84 lines): T03's
+  6 JVM tests — tick counts for all four measures; an explicit expected accent array per measure
+  (`2/4` → `[ACCENT, PLAIN]`, `3/4` → `[ACCENT, PLAIN, PLAIN]`, `4/4` → `[ACCENT, PLAIN, PLAIN, PLAIN]`,
+  `6/8` → `[ACCENT, PLAIN, PLAIN, ACCENT, PLAIN, PLAIN]`), each written out literally, never derived by
+  re-running the implementation's arithmetic; and exactly two accent levels with an out-of-range tick
+  (`2`, `6`, `-1`) rejected by `IllegalArgumentException`. Decisions, all provisional — owner may
+  override: (a) `Measure` as an enum with a `symbol: String`, not the source's string union plus
+  `isMeasure` guard — the plan's "Lives in" names only `ticksPerBar`, `accentAt` and `Accent`, so no
+  `MEASURES`/`isMeasure` was ported (SQLite string validation is P2's surface), and the enum makes
+  every `when` compile-time exhaustive; (b) `accentAt` throws on a tick outside `0 until ticksPerBar`
+  rather than answering `PLAIN` — an out-of-range index would manufacture a reading of the bar that
+  does not exist, and the bounds check is folded into the two-levels test to honor T03's "6 JVM" count;
+  (c) ticks are zero-based in code and one-based in R2's sentence, exactly as the source's
+  `measure.ts` documents, and the header carries that boundary. No Gradle, kotlinc or test command ran —
+  this host forbids them. Checks observed here instead: the parent read both files in full — the public
+  surface is exactly the plan-mandated API with no extras, and the imports are `kotlin.test` only (the
+  test file) and none (the source file), so PurityTest's `src/main` scan and `detekt.yml`'s
+  `ForbiddenImport` gate pass by construction. Moved to `## Verification debt`:
+  `./gradlew :core-domain:test`. Files touched:
+  `core-domain/src/main/kotlin/com/danielneira/setronomo/domain/measure.kt` (new),
+  `core-domain/src/test/kotlin/com/danielneira/setronomo/domain/MeasureTest.kt` (new),
+  `odd/ROADMAP.md` (P1.2's box, one debt line, this line).
