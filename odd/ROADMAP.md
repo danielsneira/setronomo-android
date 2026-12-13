@@ -561,3 +561,10 @@ Recorded by the sessions below; a session records the check and its command, nev
   `core-domain/src/main/kotlin/com/danielneira/setronomo/domain/measure.kt` (new),
   `core-domain/src/test/kotlin/com/danielneira/setronomo/domain/MeasureTest.kt` (new),
   `odd/ROADMAP.md` (P1.2's box, one debt line, this line).
+
+- **L20** — 2026-12-13 — slice boundary — the cumulative authored history on `develop` since
+  `main` stands at 2057 authored changed lines across 20 commits (d9bfb14), past the ~400-line review
+  slice L18 already recorded at 1868. This session's own work unit (d9bfb14, 191 authored lines)
+  stays inside the ≤400-line budget, so no history rewrite and no split is needed. The delivery shape
+  for publishing (one PR vs chained slices) stays postponed to the owner at PR time, exactly as L18
+  recorded.
