@@ -525,8 +525,7 @@ Recorded by the sessions below; a session records the check and its command, nev
   `odd/ROADMAP.md` (P1.1's box, one debt line, this line, the L18 boundary below).
 
 - **L18** — 2026-12-13 — slice boundary — the cumulative authored history on `develop` since
-  `main` stands at 1866 authored changed lines across 17 commits once this session's work unit
-  (131 code lines plus this file's tracking lines) lands, past the ~400-line review slice L16
+  `main` stands at 1868 authored changed lines across 18 commits (dd925b9), past the ~400-line review slice L16
   already recorded at 1688. This session's own work unit stays inside the ≤400-line budget, so
   no history rewrite and no split is needed. The delivery shape for publishing (one PR vs
   chained slices) stays postponed to the owner at PR time, exactly as L16 recorded.
