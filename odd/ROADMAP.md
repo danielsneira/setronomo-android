@@ -369,3 +369,10 @@ Recorded by the sessions below; a session records the check and its command, nev
   `pluginManagement` prerequisite and P0.5's tests named on the debt line). Files touched:
   `core-domain/build.gradle.kts` (new), `gradle/libs.versions.toml` (`[libraries]` block only),
   `odd/ROADMAP.md` (P0.4's box, one debt line, this line).
+
+- **L10** — 2026-12-13 — slice boundary — the cumulative authored history on `develop` since `main`
+  passed the ~400-line review slice a third time at commit 9eeb3eb (P0.4; 1072 authored changed
+  lines across 9 commits, the boundary crossed with the `:core-domain` module script slice). Each
+  session's own work unit stays inside the ≤400-line budget, so no history rewrite and no split is
+  needed. The delivery shape for publishing (one PR vs chained slices) stays postponed to the
+  owner at PR time, exactly as L5 and L8 recorded.
