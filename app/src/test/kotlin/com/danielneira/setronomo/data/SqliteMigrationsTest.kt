@@ -20,10 +20,10 @@ private fun count(driver: SqliteDriver, table: String): Long =
 
 class SqliteMigrationsTest {
     @Test
-    fun `a first run writes the schema, the seed and user_version 1`() {
+    fun `a first run writes the schema, the seed and user_version 2`() {
         val (_, driver) = open()
         runSuspending { migrate(driver) }
-        assertEquals(1L, runSuspending { driver.all("pragma user_version") }.single()["user_version"])
+        assertEquals(2L, runSuspending { driver.all("pragma user_version") }.single()["user_version"])
         assertEquals(1L, count(driver, "setlist"))
         assertEquals(3L, count(driver, "song"))
     }
@@ -53,6 +53,26 @@ class SqliteMigrationsTest {
         runSuspending { migrate(driver) }
         assertEquals(0L, count(driver, "setlist"))
         assertEquals(0L, count(driver, "song"))
+    }
+
+    @Test
+    fun `a version 1 database gains the duration column with every duration empty`() {
+        val (_, driver) = open()
+        runSuspending {
+            driver.execute("pragma foreign_keys = on")
+            driver.execute(MIGRATION_1)
+            driver.run("insert into setlist (id, name, created_at, updated_at) values ('s', 'S', '0', '0')")
+            driver.run(
+                "insert into song (id, setlist_id, name, bpm, measure, position, created_at, updated_at) " +
+                    "values ('a', 's', 'A', 120, '4/4', 1, '0', '0')",
+            )
+            driver.execute("pragma user_version = 1")
+        }
+        runSuspending { migrate(driver) }
+        assertEquals(2L, runSuspending { driver.all("pragma user_version") }.single()["user_version"])
+        val rows = runSuspending { driver.all("select id, duration_seconds from song") }
+        assertEquals(listOf(listOf<Any?>("a", null)), rows.map { listOf(it["id"], it["duration_seconds"]) })
+        assertEquals(1L, count(driver, "song"))
     }
 
     @Test

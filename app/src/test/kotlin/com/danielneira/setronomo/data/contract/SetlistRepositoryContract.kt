@@ -3,7 +3,7 @@
 // It reaches the seam through its public methods only, so P2.6's SQLite runner subclasses it and
 // edits nothing here. R7 is asserted by its memory half only (a write read back through the seam);
 // "survives an app restart" needs a second process and belongs to the SQLite runner. R21's
-// duration cases are P2.8's: the seam has no duration yet (see SetlistRepository.kt).
+// duration cases (P2.8): round trip, null, set, change, clear.
 //
 // The seam is `suspend`, but the project carries no coroutines library, so `runSuspending` drives
 // a call with the standard library alone. Both implementations answer without ever suspending.
@@ -288,5 +288,62 @@ abstract class SetlistRepositoryContract {
             listOf(SEED_SETLIST_NAME, "Persisted"),
             runSuspending { repository.listSetlists() }.map { it.name },
         )
+    }
+
+    @Test
+    fun `seeded songs carry no duration (R21)`() {
+        val repository = createRepository()
+        val songs = runSuspending { repository.listSongs(seedSetlistId(repository)) }
+        assertEquals(listOf(null, null, null), songs.map { it.durationSeconds })
+    }
+
+    @Test
+    fun `a created song without a duration reads back null, never 0 (R21)`() {
+        val repository = createRepository()
+        val created = add(repository, seedSetlistId(repository), "Plain", 100, Measure.FOUR_FOUR)
+        assertNull(created.durationSeconds)
+        assertNull(readSong(repository, created.id).durationSeconds)
+    }
+
+    @Test
+    fun `a created song keeps its duration through a read-back (R21)`() {
+        val repository = createRepository()
+        val created = runSuspending {
+            repository.createSong(seedSetlistId(repository), SongValues("Timed", 100, Measure.FOUR_FOUR, 225))
+        }
+        assertEquals(225, readSong(repository, created.id).durationSeconds)
+    }
+
+    @Test
+    fun `editing a song sets a duration (R21)`() {
+        val repository = createRepository()
+        val song = add(repository, seedSetlistId(repository), "S", 90, Measure.THREE_FOUR)
+        runSuspending { repository.updateSong(song.id, SongValues("S", 90, Measure.THREE_FOUR, 45)) }
+        assertEquals(45, readSong(repository, song.id).durationSeconds)
+    }
+
+    @Test
+    fun `editing a song changes its duration and clears it (R21)`() {
+        val repository = createRepository()
+        val song = runSuspending {
+            repository.createSong(seedSetlistId(repository), SongValues("S", 90, Measure.THREE_FOUR, 45))
+        }
+        runSuspending { repository.updateSong(song.id, SongValues("S", 90, Measure.THREE_FOUR, 3599)) }
+        assertEquals(3599, readSong(repository, song.id).durationSeconds)
+        runSuspending { repository.updateSong(song.id, SongValues("S", 90, Measure.THREE_FOUR, null)) }
+        assertNull(readSong(repository, song.id).durationSeconds)
+    }
+
+    @Test
+    fun `a duration survives a move and a delete of a neighbour (R21, R8, R13)`() {
+        val repository = createRepository()
+        val setlistId = seedSetlistId(repository)
+        val timed = runSuspending {
+            repository.createSong(setlistId, SongValues("Timed", 80, Measure.TWO_FOUR, 61))
+        }
+        runSuspending { repository.moveSong(timed.id, MoveDirection.UP) }
+        val first = runSuspending { repository.listSongs(setlistId) }.first()
+        runSuspending { repository.deleteSong(first.id) }
+        assertEquals(61, readSong(repository, timed.id).durationSeconds)
     }
 }

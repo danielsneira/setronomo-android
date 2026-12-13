@@ -74,6 +74,7 @@ class InMemorySetlistRepository : SetlistRepository {
             name = values.name,
             bpm = values.bpm,
             measure = values.measure,
+            durationSeconds = values.durationSeconds,
             // R18: appended after the last row, never inserted between two.
             position = if (last == null) 1 else last.position + 1,
         )
@@ -83,7 +84,14 @@ class InMemorySetlistRepository : SetlistRepository {
 
     override suspend fun updateSong(id: String, values: SongValues) {
         val song = songs.firstOrNull { it.id == id } ?: return
-        replaceSong(song.copy(name = values.name, bpm = values.bpm, measure = values.measure))
+        replaceSong(
+            song.copy(
+                name = values.name,
+                bpm = values.bpm,
+                measure = values.measure,
+                durationSeconds = values.durationSeconds,
+            ),
+        )
     }
 
     override suspend fun deleteSong(id: String) {

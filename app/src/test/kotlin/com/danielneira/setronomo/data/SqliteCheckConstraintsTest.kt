@@ -21,11 +21,11 @@ private fun migrated(): SqliteDriver {
     return driver
 }
 
-private fun insertSong(driver: SqliteDriver, bpm: Int, measure: String) {
+private fun insertSong(driver: SqliteDriver, bpm: Int, measure: String, duration: String = "null") {
     runSuspending {
         driver.run(
-            "insert into song (id, setlist_id, name, bpm, measure, position, created_at, updated_at) " +
-                "values ('x', 's', 'X', $bpm, '$measure', 1, '0', '0')",
+            "insert into song (id, setlist_id, name, bpm, measure, position, duration_seconds, created_at, updated_at) " +
+                "values ('x', 's', 'X', $bpm, '$measure', 1, $duration, '0', '0')",
         )
     }
 }
@@ -34,6 +34,19 @@ private fun songsNamedX(driver: SqliteDriver): Long =
     runSuspending { driver.all("select count(*) as n from song where id = 'x'") }.single()["n"] as Long
 
 class SqliteCheckConstraintsTest {
+    @Test
+    fun `a duration of 0 or 3600 is refused and 1 and 3599 are accepted (R21)`() {
+        val driver = migrated()
+        for (bad in listOf(0, 3600)) {
+            assertFails { insertSong(driver, 120, "4/4", "$bad") }
+            assertEquals(0L, songsNamedX(driver))
+        }
+        insertSong(driver, 120, "4/4", "1")
+        runSuspending { driver.run("delete from song where id = 'x'") }
+        insertSong(driver, 120, "4/4", "3599")
+        assertEquals(1L, songsNamedX(driver))
+    }
+
     @Test
     fun `a bpm above 300 is refused by the database`() {
         val driver = migrated()

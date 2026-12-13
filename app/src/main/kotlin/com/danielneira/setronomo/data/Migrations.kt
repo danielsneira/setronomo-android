@@ -1,13 +1,13 @@
 // Plan §8.1's schema as migration 1, gated by `user_version` (§8.3). The seed comes from Seed.kt, so
-// the in-memory store and this migration cannot drift into two different first runs. Migration 2's
-// duration column is P2.8's surface. Roadmap P2.4.
+// the in-memory store and this migration cannot drift into two different first runs. Migration 2
+// (R21's duration column, one `alter table`) is P2.8's. Roadmap P2.4, P2.8.
 
 package com.danielneira.setronomo.data
 
 import java.time.Instant
 import java.util.UUID
 
-private const val MIGRATION_1 = """
+internal const val MIGRATION_1 = """
 create table setlist (
   id text primary key,
   name text not null,
@@ -28,6 +28,10 @@ create table song (
   unique (setlist_id, position)
 );
 """
+
+/** Migration 2 (§8.1): one statement and nothing else; every existing duration stays empty. */
+internal const val MIGRATION_2 =
+    "alter table song add column duration_seconds integer check (duration_seconds between 1 and 3599)"
 
 /** Opaque ids (§8.2): nothing may lean on their order. */
 internal fun newRowId(prefix: String): String = "$prefix-${UUID.randomUUID()}"
@@ -53,19 +57,26 @@ private suspend fun seed(driver: SqliteDriver) {
 }
 
 /**
- * Brings a database to schema version 1 and seeds it once. `user_version` is the gate, so a second
- * run on a migrated database writes nothing and a deleted seed stays deleted. Foreign keys are
- * switched on first, outside the transaction (the pragma is a no-op inside one).
+ * Brings a database to schema version 2: migration 1 (schema and one-time seed) when `user_version`
+ * is below 1, then migration 2 when it is below 2, all in one transaction with a rollback on
+ * failure. `user_version` is the gate, so a second run on a migrated database writes nothing and a
+ * deleted seed stays deleted. Foreign keys are switched on first, outside the transaction (the
+ * pragma is a no-op inside one).
  */
 suspend fun migrate(driver: SqliteDriver) {
     driver.execute("pragma foreign_keys = on")
-    if (userVersion(driver) >= 1) return
+    val current = userVersion(driver)
+    if (current >= 2) return
 
     driver.execute("begin immediate")
     try {
-        driver.execute(MIGRATION_1)
-        seed(driver)
-        driver.execute("pragma user_version = 1")
+        if (current < 1) {
+            driver.execute(MIGRATION_1)
+            seed(driver)
+            driver.execute("pragma user_version = 1")
+        }
+        driver.execute(MIGRATION_2)
+        driver.execute("pragma user_version = 2")
         driver.execute("commit")
     } catch (error: Throwable) {
         driver.execute("rollback")

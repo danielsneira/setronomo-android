@@ -2,8 +2,8 @@
 //
 // One repository, because a song belongs to exactly one setlist. `created_at` / `updated_at` are
 // written by the schema but read by no rule and no screen, so they stay out of these types.
-// R21's optional duration is NOT here yet: migration 2 and the seam change land together in P2.8
-// (T11), so the version-1 shape stays the one this task ports.
+// R21's optional duration (`durationSeconds`, whole seconds 1..3599, `null` = none) arrived with
+// migration 2 in P2.8 (T11); the default `null` keeps every version-1 call site valid.
 
 package com.danielneira.setronomo.data
 
@@ -22,10 +22,18 @@ data class Song(
     val measure: Measure,
     /** One-based and contiguous from 1 inside its setlist (R8, R13). */
     val position: Int,
+    /** R21: whole seconds from 1 to 3599; `null` is "no duration", never 0. */
+    val durationSeconds: Int? = null,
 )
 
 /** The three values the save form captures (R18) and an edit replaces. */
-data class SongValues(val name: String, val bpm: Int, val measure: Measure)
+data class SongValues(
+    val name: String,
+    val bpm: Int,
+    val measure: Measure,
+    /** R21: `null` clears the duration; the save form (R18) never asks for one. */
+    val durationSeconds: Int? = null,
+)
 
 /** Which neighbour a song swaps with (R13). */
 enum class MoveDirection { UP, DOWN }

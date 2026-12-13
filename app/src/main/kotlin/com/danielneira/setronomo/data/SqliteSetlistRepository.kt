@@ -32,11 +32,12 @@ class SqliteSetlistRepository(private val driver: SqliteDriver) : SetlistReposit
         bpm = (this["bpm"] as Number).toInt(),
         measure = Measure.entries.first { it.symbol == this["measure"] },
         position = (this["position"] as Number).toInt(),
+        durationSeconds = (this["duration_seconds"] as? Number)?.toInt(),
     )
 
     private suspend fun songsOf(setlistId: String): List<Song> =
         driver.all(
-            "select id, setlist_id, name, bpm, measure, position from song " +
+            "select id, setlist_id, name, bpm, measure, position, duration_seconds from song " +
                 "where setlist_id = ? order by position",
             listOf(setlistId),
         ).map { it.toSong() }
@@ -91,7 +92,7 @@ class SqliteSetlistRepository(private val driver: SqliteDriver) : SetlistReposit
 
     override suspend fun getSong(id: String): Song? =
         driver.all(
-            "select id, setlist_id, name, bpm, measure, position from song where id = ?",
+            "select id, setlist_id, name, bpm, measure, position, duration_seconds from song where id = ?",
             listOf(id),
         ).firstOrNull()?.toSong()
 
@@ -106,21 +107,28 @@ class SqliteSetlistRepository(private val driver: SqliteDriver) : SetlistReposit
             name = values.name,
             bpm = values.bpm,
             measure = values.measure,
+            durationSeconds = values.durationSeconds,
             position = (last?.toInt() ?: 0) + 1,
         )
         val stamp = Instant.now().toString()
         driver.run(
-            "insert into song (id, setlist_id, name, bpm, measure, position, created_at, updated_at) " +
-                "values (?, ?, ?, ?, ?, ?, ?, ?)",
-            listOf(song.id, setlistId, song.name, song.bpm, song.measure.symbol, song.position, stamp, stamp),
+            "insert into song (id, setlist_id, name, bpm, measure, position, duration_seconds, created_at, updated_at) " +
+                "values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            listOf(
+                song.id, setlistId, song.name, song.bpm, song.measure.symbol, song.position,
+                song.durationSeconds, stamp, stamp,
+            ),
         )
         song
     }
 
     override suspend fun updateSong(id: String, values: SongValues) {
         driver.run(
-            "update song set name = ?, bpm = ?, measure = ?, updated_at = ? where id = ?",
-            listOf(values.name, values.bpm, values.measure.symbol, Instant.now().toString(), id),
+            "update song set name = ?, bpm = ?, measure = ?, duration_seconds = ?, updated_at = ? where id = ?",
+            listOf(
+                values.name, values.bpm, values.measure.symbol, values.durationSeconds,
+                Instant.now().toString(), id,
+            ),
         )
     }
 
