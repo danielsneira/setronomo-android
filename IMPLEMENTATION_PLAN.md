@@ -189,6 +189,17 @@ the floor. Nothing in the app needs a newer API, and raising it only risks exclu
 bandmate's older phone." Reading the generated defaults at kickoff and writing them down is
 task T01's job; see §13.
 
+**The SDK levels, recorded at kickoff (T01).** The source's installed toolchain — Expo ~58.1.0
+on React Native 0.88.1 — builds its generated Android project with `minSdk 24`, `targetSdk 36`
+and `compileSdk 37`. This port takes `minSdk 24` and `targetSdk 36` unchanged, because the
+policy above is to keep Expo's default minimum and not to raise the floor. `compileSdk` is 36
+rather than the source's 37: AGP 8.13.2's release notes state that the maximum API level it
+supports is 36.1, and API 37 requires the AGP 9.1.1+ line this toolchain deliberately rejected.
+`compileSdk` is a build-time number, and which devices an install reaches is governed by
+`targetSdk`, so the difference excludes no device. With `minSdk 24` below API 26, §13.1 item 6
+resolves together with item 3: `java.time` needs core-library desugaring, so it is enabled and
+`desugar_jdk_libs` is pinned at 2.1.5, its latest stable. provisional — owner may override.
+
 ---
 
 ## 4 Decisions

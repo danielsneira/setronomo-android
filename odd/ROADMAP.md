@@ -29,7 +29,7 @@ same session (`:tools:driftlog` in P1.7, `docs/adr/` in P2.7), for the same reas
   Ref: §10 T01, §5 R9, §11.1
 - [x] P0.5 — Write `PurityTest`, scanning the module's own sources for clock reads, IO, `Random`, coroutines and `android.`.
   Ref: §10 T01, §5 R9, N3
-- [ ] P0.6 — Configure `app/build.gradle.kts` — AGP, Compose BOM, SDK levels, `versionName`/`versionCode` — and record the SDK levels in §3.
+- [x] P0.6 — Configure `app/build.gradle.kts` — AGP, Compose BOM, SDK levels, `versionName`/`versionCode` — and record the SDK levels in §3.
   Ref: §10 T01, §3, §12.2, §13.1 item 3
 - [ ] P0.7 — Write `app/src/main/AndroidManifest.xml`: portrait only, no `<uses-permission>`, no service.
   Ref: §10 T01, N7, D8, §9.1
@@ -242,6 +242,7 @@ Recorded by the sessions below; a session records the check and its command, nev
 - [ ] P0.3 — the root `build.gradle.kts` plugin block resolves the three catalog aliases and Detekt's `ForbiddenImport` gate loads from `detekt.yml`, which needs the `pluginManagement` repositories `settings.gradle.kts` does not declare yet (P0.2 left them out deliberately; see L7) — `./gradlew help`
 - [ ] P0.4 — the module script configures in a real Gradle run — plugin aliases, JDK 21 toolchain, the JUnit 5 platform, the detekt gate on the `check` path — `./gradlew :core-domain:check` (prerequisite: the `pluginManagement` repositories L7 names; the `test` half of `check` also needs P0.5's PurityTest before it runs anything)
 - [ ] P0.5 — PurityTest's four JVM tests run on the Domain suite: the real-source scan green through the P0.5→P1.1 vacuous window (asserted, not silent), a planted `System.currentTimeMillis()` red, and the missing-module case failing rather than passing — `./gradlew :core-domain:test` (prerequisites: L7's `pluginManagement` repositories and the P0.4 wiring)
+- [ ] P0.6 — the module script configures in a real Gradle run and the catalog's new aliases plus the Compose BOM resolve (prerequisite: L7's pluginManagement repositories) — `./gradlew :app:dependencies --configuration debugCompileClasspath`
 
 ## Log
 
@@ -415,3 +416,35 @@ Recorded by the sessions below; a session records the check and its command, nev
   session's own work unit stays inside the ≤400-line budget, so no history rewrite and no split
   is needed. The delivery shape for publishing (one PR vs chained slices) stays postponed to
   the owner at PR time, exactly as L5, L8 and L10 recorded.
+
+- **L13** — 2026-12-13 — P0.6 — authored `app/build.gradle.kts` (new): `com.android.application` +
+  `org.jetbrains.kotlin.android` + `org.jetbrains.kotlin.plugin.compose` (Kotlin 2.3.10's bundled
+  Compose compiler, version.ref the Kotlin pin), `compileSdk = 36`, `minSdk = 24`,
+  `targetSdk = 36`, `applicationId`/`namespace` `com.danielneira.setronomo` (L2's owner answer),
+  `versionCode 1` / `versionName "0.1.0"` as §12.2's start-aligned literals (P5.3 moves them into
+  `gradle.properties`), JDK 21 toolchain producing Java 17 bytecode, core-library desugaring on,
+  the Compose BOM platform with ui/material3/activity-compose/navigation-compose, and the JVM test
+  classpath (junit-jupiter, kotlin("test"), turbine) on `useJUnitPlatform()` for §11.1's Data/State
+  suites. SDK levels recorded in §3 (T01's Done-when authorizes that one edit). Decisions, all
+  provisional — owner may override: (a) §13.1 item 3 — the source's installed Expo ~58.1.0 / RN
+  0.88.1 builds with minSdk 24 / targetSdk 36 / compileSdk 37; minSdk 24 and targetSdk 36 are taken
+  unchanged (SPEC §3's policy: keep Expo's default minimum, do not raise the floor), while
+  compileSdk is 36, not the source's 37, because AGP 8.13.2's tested maximum is API 36.1 and API 37
+  requires the AGP 9.1.1+ line the L4 toolchain rejected — compileSdk is a build-time number and
+  installs are governed by targetSdk, so no device is excluded; (b) §13.1 item 6 resolves WITH item
+  3: minSdk 24 is below API 26, so `java.time` needs core-library desugaring and it is enabled,
+  pinning `desugar_jdk_libs` 2.1.5 (latest stable); (c) the catalog gains two pins §3's table never
+  carried — `activityCompose 1.13.0` (latest stable; MainActivity, P4.3, needs ComponentActivity
+  directly and navigation-compose only carries it transitively) and `desugarJdkLibs 2.1.5` —
+  recorded in the catalog's own comments as P0.6 additions because the plan is read-only outside
+  T01's Done-when and this Log is the authority; (d) Java 17 bytecode from the JDK 21 toolchain
+  (the RN template convention; D8 desugars to minSdk 24); (e) no buildTypes or signing block —
+  signing is P5.1's surface; (f) repositories declared in-module because settings.gradle.kts
+  deliberately declares none (L6); (g) config-only task, no test authored — T01's tests are P0.5's;
+  (h) no Gradle command ran — this host forbids them. Moved to `## Verification debt`:
+  `./gradlew :app:dependencies --configuration debugCompileClasspath` (prerequisite: L7's
+  pluginManagement repositories). Files touched: `app/build.gradle.kts` (new),
+  `gradle/libs.versions.toml` (the new pins, plugin aliases and library entries, plus one reword of
+  the `[plugins]` header comment whose trailing clause P0.3 had left pointing forward to P0.6),
+  `IMPLEMENTATION_PLAN.md` (§3 SDK-levels paragraph only), `odd/ROADMAP.md` (P0.6's box, one debt
+  line, this line).

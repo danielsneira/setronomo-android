@@ -53,16 +53,58 @@ robolectric = "4.18.1"
 # 2.0.0-alpha is NOT pinned: it requires Kotlin 2.5, Gradle 9.9, AGP 9.5 and JDK 25.
 detekt = "1.23.8"
 
+# androidx.activity:activity-compose — added by roadmap P0.6. §3's table never carried this row:
+# P4.3's `MainActivity` extends `ComponentActivity` directly and navigation-compose only carries
+# it transitively, so the dependency is declared and pinned here. Latest stable (Google's
+# androidx release page, 2026-12-13).
+activityCompose = "1.13.0"
+
+# com.android.tools:desugar_jdk_libs — added by roadmap P0.6, where §13.1 item 6 resolves WITH
+# item 3. §3's table never carried this row either: minSdk 24 is below API 26, so `java.time`
+# needs core-library desugaring, and this is the implementation's latest stable.
+desugarJdkLibs = "2.1.5"
+
 [plugins]
 # Plugin markers for the root `plugins {}` block (roadmap P0.3, plan §10 T01). The ids are the
 # publishers' own markers; every version stays in `[versions]` above, because the pin lives in
-# exactly one place. Only the three plugins the root build declares are aliased: `:app`'s Kotlin
-# Android plugin alias arrives with the app script (P0.6), which is its own surface.
+# exactly one place. The root build declares three of them — `android-application`, `kotlin-jvm`
+# and `detekt` — while `:app`'s own script declares `kotlin-android` and `kotlin-compose` for
+# itself (roadmap P0.6), so the catalog carries five plugin aliases in all, each of them still
+# reading its version from `[versions]` above.
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+
+# :app's two Kotlin plugin markers, added with its script (roadmap P0.6). `kotlin-android` applies
+# the same Kotlin 2.3.10 pin the JVM alias above uses; `kotlin-compose` is Kotlin 2.3.10's bundled
+# Compose compiler Gradle plugin — the catalog's Kotlin comment records why no separate
+# compose-compiler version exists.
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 
 [libraries]
 # Plan §3's "JUnit 5 / `kotlin.test`" row; consumed by `:core-domain`'s test source set
 # (roadmap P0.4). `kotlin.test` is not aliased: its version ships with the Kotlin plugin above.
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junitJupiter" }
+
+# The Compose stack `:app` consumes (roadmap P0.6, plan §9). The BOM is the only one of the three
+# carrying a version: it is the platform constraint, and ui and material3 take their versions
+# from it, exactly as §3's "Jetpack Compose BOM" row intends.
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+androidx-compose-ui = { module = "androidx.compose.ui:ui" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+
+# androidx.activity's Compose integration and §3's Navigation Compose row, both consumed by
+# `:app` (roadmap P0.6). The activity pin is the P0.6 addition recorded above; navigation is §3's
+# own 2.9.8.
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+
+# §13.1 item 6's desugaring implementation for `:app` (roadmap P0.6). Pinned above as the P0.6
+# addition §3's table never carried.
+desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
+
+# §3's Turbine row, landing with `:app`'s test classpath (roadmap P0.6) — §11.1's State suite
+# asserts `StateFlow` emissions with it. The pin has been in `[versions]` since P0.1; P0.4's
+# junit-jupiter alias set the precedent that a §3 row is aliased when a module consumes it.
+turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
