@@ -172,6 +172,7 @@ The signed artifact and the device facts no test can answer (§10 Milestone 5, �
 
 - [ ] P5.1 — Add N10's release signing config and its missing-`keystore.properties` error, and extend `.gitignore`.
   Ref: §10 T27, N10, §12.1
+  Owner answer: com.danielneira.setronomo.
 - [ ] P5.2 — Write `docs/adr/0003-release-signing.md` carrying ADR-0007's four consequences.
   Ref: §10 T27, §12.1
 - [ ] P5.3 — Move `versionName`/`versionCode` into `gradle.properties` and write the README's decision log.
@@ -225,3 +226,5 @@ recorded yet: no session has run.
 - **L1** — the owner's request, verbatim:
 
   > «El primer paso, va a ser, tomar el implementation_plan, y organizarlo en fases que se puedan realizar en una sesion orquestada, pequenos pasos es mejor. Para los cambios, vamos a usar una rama develop, al final cuando este listo armamos el PR de la primera version hacia 'main'. Tambien hay que crear el entorno de cada uno, asegurate que eso sea el primer paso en cada directorio.»
+
+- **L2** — 2026-12-12 — owner decision, plan D4 / N12, the application id. Verbatim answer: «com.danielneira.setronomo» — the React Native app's `app.json` package id, kept so a same-signed native APK upgrades the installed app in place and keeps its rows through migration. Decision recorded here because `IMPLEMENTATION_PLAN.md` has no Log section (its §13 is `13.1 Open` + `13.2 Risks`) and is read-only outside T01's own Done-when; D4's plan rows and the workspace already put sources under `com/danielneira/setronomo/` (§6 "Modules"). Files touched: `odd/ROADMAP.md` only (this line, and the `Owner answer:` note on P5.1's ref block, the T27 gate §13.1 item 1 assigns to the owner). No box checked; no check moved to `## Verification debt`.
