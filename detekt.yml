@@ -1,0 +1,34 @@
+# Detekt configuration — the domain purity gate. Plan §5 R9, decision N3; roadmap P0.3.
+#
+# R9: "Every domain function is pure: same input, same output, no timers, no storage, no I/O, no
+# clock read." N3 makes the purity of the clock a mechanically enforced fact with two gates, and
+# names this file as the second: "Detekt's `ForbiddenImport` is the second gate." The first gate is
+# the module boundary itself (a `kotlin("jvm")` `:core-domain` has no `android.*` on its compile
+# classpath, so the import fails to compile); the third is PurityTest, which is P0.5's surface.
+#
+# Version: Detekt 1.23.8 (gradle/libs.versions.toml, plan §3). Read by any module that applies the
+# Detekt plugin — the root build.gradle.kts points every such module here, and `:core-domain`'s own
+# script applies the plugin in P0.4. Detekt's default rules are off, so this file is the gate and
+# not a general style pass; a wider lint config is not scope this plan has.
+
+build:
+  # A single hit is an error, never a warning: the gate has to fail the module's `check`.
+  maxIssues: 0
+
+config:
+  validation: true
+
+style:
+  # N3's import-visible half of the purity list: `java.io`, `java.nio`, `java.util.Random`,
+  # `kotlinx.coroutines` and `android.`. The clock reads of the same sentence
+  # (`System.currentTimeMillis`, `System.nanoTime`) are calls and not imports, so no import rule can
+  # see them — PurityTest scans for those (P0.5).
+  ForbiddenImport:
+    active: true
+    severity: error
+    imports:
+      - 'android.*'
+      - 'java.io.*'
+      - 'java.nio.*'
+      - 'java.util.Random'
+      - 'kotlinx.coroutines.*'

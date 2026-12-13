@@ -23,7 +23,7 @@ same session (`:tools:driftlog` in P1.7, `docs/adr/` in P2.7), for the same reas
   Ref: §10 T01, §3, §13.1 items 2, 3 and 6
 - [x] P0.2 — Add the Gradle wrapper and `settings.gradle.kts` declaring `:core-domain`, `:app` and `:tools:driftlog`.
   Ref: §10 T01, §6 "Modules", §3
-- [ ] P0.3 — Add the root `build.gradle.kts` and `detekt.yml` with the `ForbiddenImport` gate on `:core-domain`.
+- [x] P0.3 — Add the root `build.gradle.kts` and `detekt.yml` with the `ForbiddenImport` gate on `:core-domain`.
   Ref: §10 T01, §5 R9, N3
 - [ ] P0.4 — Configure `core-domain/build.gradle.kts` as `kotlin("jvm")` only, with JUnit 5 and both test source sets.
   Ref: §10 T01, §5 R9, §11.1
@@ -239,6 +239,7 @@ Recorded by the sessions below; a session records the check and its command, nev
 
 - [ ] P0.1 — the pinned version catalog resolves in a real Gradle configuration (first runnable once P0.2 lands the wrapper) — `./gradlew help`
 - [ ] P0.2 — the wrapper set is the canonical Gradle 8.13 one and settings.gradle.kts plus the P0.1 catalog resolve in a real configuration — `./gradlew help`
+- [ ] P0.3 — the root `build.gradle.kts` plugin block resolves the three catalog aliases and Detekt's `ForbiddenImport` gate loads from `detekt.yml`, which needs the `pluginManagement` repositories `settings.gradle.kts` does not declare yet (P0.2 left them out deliberately; see L7) — `./gradlew help`
 
 ## Log
 
@@ -307,3 +308,31 @@ Recorded by the sessions below; a session records the check and its command, nev
   `## Verification debt`: `./gradlew help`. Files touched: `gradlew` (new), `gradlew.bat` (new),
   `gradle/wrapper/gradle-wrapper.jar` (new), `gradle/wrapper/gradle-wrapper.properties` (new),
   `settings.gradle.kts` (new), `odd/ROADMAP.md` (P0.2's box, one debt line, this line).
+
+- **L7** — 2026-12-12 — P0.3 — added the root `build.gradle.kts` and `detekt.yml`: the three
+  plugin declarations of the pinned catalog with `apply false` (AGP 8.13.2, Kotlin 2.3.10, Detekt
+  1.23.8), a `subprojects { plugins.withId("io.gitlab.arturbosch.detekt") }` pointer that makes
+  every Detekt-applying module read the one root `detekt.yml`, and that file's `ForbiddenImport`
+  rule (`active: true`, `severity: error`, `build.maxIssues: 0`) listing N3's import-visible
+  purity set — `android.*`, `java.io.*`, `java.nio.*`, `java.util.Random`,
+  `kotlinx.coroutines.*` — with Detekt's default rules off, so the file is the gate and not a
+  style pass. Decisions, all provisional — owner may override: (a) the catalog needed a new
+  `[plugins]` block, not the single alias the session brief anticipated — it had no plugin
+  aliases at all, only `[versions]`, and the root `plugins {}` block can only read a pin through
+  `alias(...)`; three aliases were added (`android-application`, `kotlin-jvm`, `detekt`) and every
+  version stays `version.ref` into `[versions]`, so a pin still lives in exactly one place; (b)
+  `kotlin-android` is deliberately NOT aliased — `:app` and its Kotlin Android plugin are P0.6's
+  surface, and only what the root script declares is aliased; (c) `:core-domain`'s own script, and
+  with it the actual application of the Detekt plugin to the module, stays P0.4's — P0.3 supplies
+  the gate and the config, not the activation; (d) `buildUponDefaultConfig` is left at the plugin
+  default `false` rather than set, so the gate is exactly what `detekt.yml` declares; (e) N3's
+  two clock reads (`System.currentTimeMillis`, `System.nanoTime`) are calls and cannot be an
+  import rule, so they stay PurityTest's (P0.5) — the split is written in `detekt.yml`'s header;
+  (f) config-only task, no test authored (T01's tests are P0.5's), and no Gradle command, build or
+  test ran — this host forbids them. Observation, not scope: `settings.gradle.kts` still declares
+  no `pluginManagement`/`dependencyResolutionManagement` repositories (P0.2's deliberate omission,
+  L6), so the first real configuration of this root script will fail until the session that owns
+  that file adds them; the debt line below records the check with that prerequisite named, and no
+  result is claimed. Files touched: `build.gradle.kts` (new), `detekt.yml` (new),
+  `gradle/libs.versions.toml` (`[plugins]` block only), `odd/ROADMAP.md` (P0.3's box, one debt
+  line, this line).

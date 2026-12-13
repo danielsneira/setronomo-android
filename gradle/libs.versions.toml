@@ -52,3 +52,12 @@ robolectric = "4.18.1"
 # Detekt — the ForbiddenImport gate on :core-domain (§5 R9, N3). Latest stable. Detekt
 # 2.0.0-alpha is NOT pinned: it requires Kotlin 2.5, Gradle 9.9, AGP 9.5 and JDK 25.
 detekt = "1.23.8"
+
+[plugins]
+# Plugin markers for the root `plugins {}` block (roadmap P0.3, plan §10 T01). The ids are the
+# publishers' own markers; every version stays in `[versions]` above, because the pin lives in
+# exactly one place. Only the three plugins the root build declares are aliased: `:app`'s Kotlin
+# Android plugin alias arrives with the app script (P0.6), which is its own surface.
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
