@@ -108,3 +108,8 @@ desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref 
 # asserts `StateFlow` emissions with it. The pin has been in `[versions]` since P0.1; P0.4's
 # junit-jupiter alias set the precedent that a §3 row is aliased when a module consumes it.
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+
+# §3's androidx.sqlite row (N2/D5), consumed by `:app` (roadmap P2.6): the interface the driver
+# adapter is written over, and the bundled driver the JVM contract run opens real SQLite with.
+androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "androidxSqlite" }
+androidx-sqlite-bundled-jvm = { module = "androidx.sqlite:sqlite-bundled-jvm", version.ref = "androidxSqlite" }

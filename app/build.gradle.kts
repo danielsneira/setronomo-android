@@ -99,6 +99,8 @@ dependencies {
     // The pure domain (Measure, R1-R21 arithmetic) is the data layer's and the UI's one source.
     implementation(project(":core-domain"))
     implementation(libs.androidx.activity.compose)
+    // D5's raw SQLite interface; AndroidxSqliteDriver (data/) adapts it to the repository's seam.
+    implementation(libs.androidx.sqlite)
     // N6's `NavHost` + `NavigationBar` (plan §9.1), 2.9.8 from §3's row.
     implementation(libs.androidx.navigation.compose)
 
@@ -112,6 +114,8 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(kotlin("test"))
     testImplementation(libs.turbine)
+    // Real SQLite on the host JVM for P2.6's contract runner (§13.1 item 5's first route).
+    testImplementation(libs.androidx.sqlite.bundled.jvm)
 }
 
 // Gradle's default test task does not run JUnit 5 without this line. `configureEach` covers the
