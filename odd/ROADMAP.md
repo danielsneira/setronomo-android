@@ -277,3 +277,10 @@ Recorded by the sessions below; a session records the check and its command, nev
   moved to `## Verification debt`: `./gradlew help`. Files touched: `gradle/libs.versions.toml`
   (new), `IMPLEMENTATION_PLAN.md` (§3 only), `odd/ROADMAP.md` (P0.1's box, one debt line, this
   line).
+
+- **L5** — 2026-12-12 — slice boundary — the cumulative authored history on `develop` since
+  `main` passed the ~400-line review slice at commit 182494c (P0.1; 489 authored lines across
+  the branch, most of it the plan and governance docs the owner's setup commits added). Each
+  session's own work unit stays inside the ≤400-line budget, so no history rewrite and no
+  split is needed. The delivery shape for publishing (one PR vs chained slices) is postponed
+  to the owner at PR time, like every publishing action.
