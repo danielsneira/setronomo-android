@@ -481,3 +481,10 @@ Recorded by the sessions below; a session records the check and its command, nev
   showing the manifest as the only new file. Moved to `## Verification debt`:
   `./gradlew :app:processDebugMainManifest`. Files touched: `app/src/main/AndroidManifest.xml`
   (new), `odd/ROADMAP.md` (P0.7's box, one debt line, this line).
+
+- **L16** — 2026-12-13 — slice boundary — the cumulative authored history on `develop` since
+  `main` stands at 1688 authored changed lines across 16 commits (d356bf1), past the ~400-line
+  review slice L14 already recorded at 1595. This session's own work unit (the 60-line manifest
+  plus this file) stays inside the ≤400-line budget, so no history rewrite and no split is
+  needed. The delivery shape for publishing (one PR vs chained slices) stays postponed to the
+  owner at PR time, exactly as L14 recorded.
