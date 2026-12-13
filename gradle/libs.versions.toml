@@ -59,6 +59,11 @@ detekt = "1.23.8"
 # androidx release page, 2026-12-13).
 activityCompose = "1.13.0"
 
+# androidx.lifecycle:lifecycle-viewmodel — added by roadmap P3.2. §3's table never carried this
+# row, but N5 makes `MetronomeSessionViewModel` a ViewModel; the 2.9 line is compatible with
+# compileSdk 36 / AGP 8.13.2 and brings kotlinx-coroutines (StateFlow) transitively.
+lifecycleViewmodel = "2.9.4"
+
 # com.android.tools:desugar_jdk_libs — added by roadmap P0.6, where §13.1 item 6 resolves WITH
 # item 3. §3's table never carried this row either: minSdk 24 is below API 26, so `java.time`
 # needs core-library desugaring, and this is the implementation's latest stable.
@@ -113,3 +118,6 @@ turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 # adapter is written over, and the bundled driver the JVM contract run opens real SQLite with.
 androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "androidxSqlite" }
 androidx-sqlite-bundled-jvm = { module = "androidx.sqlite:sqlite-bundled-jvm", version.ref = "androidxSqlite" }
+
+# N5's ViewModel base class (roadmap P3.2); see the pin's comment above.
+androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycleViewmodel" }

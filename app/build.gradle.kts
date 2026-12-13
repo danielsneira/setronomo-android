@@ -101,6 +101,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     // D5's raw SQLite interface; AndroidxSqliteDriver (data/) adapts it to the repository's seam.
     implementation(libs.androidx.sqlite)
+    // N5: MetronomeSessionViewModel; brings kotlinx-coroutines (StateFlow) transitively.
+    implementation(libs.androidx.lifecycle.viewmodel)
     // N6's `NavHost` + `NavigationBar` (plan §9.1), 2.9.8 from §3's row.
     implementation(libs.androidx.navigation.compose)
 
