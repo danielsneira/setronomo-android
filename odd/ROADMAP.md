@@ -19,7 +19,7 @@ opens a new module or directory authors that directory's build and config files 
 same session (`:tools:driftlog` in P1.7, `docs/adr/` in P2.7), for the same reason.
 `.gitignore` already exists; P5.1 extends it.
 
-- [ ] P0.1 — Pin every tool of §3 in `gradle/libs.versions.toml` and write the pins back into §3.
+- [x] P0.1 — Pin every tool of §3 in `gradle/libs.versions.toml` and write the pins back into §3.
   Ref: §10 T01, §3, §13.1 items 2, 3 and 6
 - [ ] P0.2 — Add the Gradle wrapper and `settings.gradle.kts` declaring `:core-domain`, `:app` and `:tools:driftlog`.
   Ref: §10 T01, §6 "Modules", §3
@@ -235,8 +235,9 @@ this form, with the exact command that will run it:
 - [ ] <task id> — <check> — <exact command>
 ```
 
-A session records the check and its command, never a result it did not observe. Nothing
-recorded yet: no session has run.
+Recorded by the sessions below; a session records the check and its command, never a result it did not observe.
+
+- [ ] P0.1 — the pinned version catalog resolves in a real Gradle configuration (first runnable once P0.2 lands the wrapper) — `./gradlew help`
 
 ## Log
 
@@ -258,3 +259,21 @@ recorded yet: no session has run.
   (`## Host limits`, `## ODD-lite discipline`, `## Git rules`, `## Unattended rules`,
   `## What is next`) and `odd/ROADMAP.md` (`## Session protocol`, P5's exit, P5.5's device-only
   note, this line). No box checked or unchecked; no check moved to `## Verification debt`.
+
+- **L4** — 2026-12-12 — P0.1 — pinned every tool of §3 in `gradle/libs.versions.toml` (nine
+  `[versions]` entries) and wrote the same pins back into §3 (column retitled `Pinned version
+  (T01, 2026-12-12)`, one rationale paragraph after the table; T01's Done-when authorizes the
+  §3 edit). Decisions, all provisional — owner may override: kept the plan's February-2026
+  verified trio Kotlin 2.3.10 / AGP 8.13.2 / Compose BOM 2026.02.01 instead of the newest
+  generation (AGP 9.x, BOM 2026.12.00), because Kotlin 2.3.10's tested AGP range tops at 9.0.0
+  and the newer Navigation 2.10 / Compose line requires AGP 9.2.0+ / compileSdk 37 (verified
+  against the official compatibility tables on 2026-12-12); Navigation pinned to 2.9.8, the
+  newest stable of the plan's 2.9 line, over the plan's 2.9.7; JUnit pinned to 5.14.5 (the
+  plan names JUnit 5, not 6); Detekt pinned to 1.23.8 because 2.0.0-alpha requires Kotlin 2.5 /
+  Gradle 9.9 / JDK 25; Gradle wrapper recorded as 8.13 (AGP 8.13's minimum), its properties are
+  P0.2's surface. §13.1 items 3 and 6 (SDK levels, desugaring) are left to P0.6 per its own Ref:
+  §3's table explicitly excludes SDK levels, so P0.1 pinned the tool rows only. Config-only task:
+  no test authored (T01's tests are P0.5's) and no Gradle command ran — the host forbids them;
+  moved to `## Verification debt`: `./gradlew help`. Files touched: `gradle/libs.versions.toml`
+  (new), `IMPLEMENTATION_PLAN.md` (§3 only), `odd/ROADMAP.md` (P0.1's box, one debt line, this
+  line).

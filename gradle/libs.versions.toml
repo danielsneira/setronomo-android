@@ -1,0 +1,54 @@
+# Setronomo Android — version catalog.
+#
+# Every pin of IMPLEMENTATION_PLAN.md §3 "Verified toolchain" lives here, and §3 records the
+# same numbers back (roadmap P0.1, plan §10 T01, §13.1 item 2). Pins are read-only facts for
+# the tasks that follow: a build file consumes them, it never invents one.
+#
+# Pins taken 2026-12-12 from first-party sources.
+#
+# Deliberately NOT entries in this block, because no artifact version is consumed for them:
+#   - Gradle wrapper 8.13 — AGP 8.13's minimum in the official compatibility table; the
+#     wrapper properties are P0.2's surface, not this catalog's.
+#   - JDK 21 — the plan's continuity choice (§3) and Detekt 1.23.8's maximum supported JDK.
+#   - Oboe 1.10.x — escalation only, behind N1's measured gate; never a consumed pin unless
+#     that gate opens (T16).
+#   - `AudioTrack` low-latency — a platform API (`PERFORMANCE_MODE_LOW_LATENCY`, API 26+),
+#     so there is nothing to version.
+#   - `androidx.compose.ui:ui-test-junit4` (Compose UI Test) — matched to `composeBom`; the
+#     BOM supplies its version.
+#   - `kotlin.test` — ships with the Kotlin version below; no separate artifact version.
+
+[versions]
+
+# Android Gradle Plugin. 8.13.2 supports Kotlin 2.3 through R8 8.13.19. The newer AGP 9.x line
+# is rejected: Kotlin 2.3.10's tested AGP range tops out at 9.0.0, so 9.2+ would be unverified.
+agp = "8.13.2"
+
+# Kotlin. Plan-verified; tested with Gradle 7.6.3-9.0.0 and AGP 8.2.2-9.0.0. Its bundled Compose
+# compiler plugin is the reason no separate compose-compiler version appears here.
+kotlin = "2.3.10"
+
+# Jetpack Compose BOM (material3 1.4.0 at this BOM). A newer BOM, 2026.12.00 (Compose 1.13.1 /
+# material3 1.5.0), exists but is NOT pinned: it is unverified against this toolchain, and its
+# generation of libraries moves to AGP 9.2.0+ / compileSdk 37.
+composeBom = "2026.02.01"
+
+# Navigation Compose, 2.9 line. 2.9.8 is that line's newest stable (bugfix-only over the plan's
+# 2.9.7). The 2.10 line requires AGP 9.2.0+ / compileSdk 37 and cannot be used with AGP 8.13.2.
+navigationCompose = "2.9.8"
+
+# androidx.sqlite (D5's driver: `sqlite` + `sqlite-framework`, no Room). Latest stable.
+androidxSqlite = "2.7.1"
+
+# JUnit 5 (Jupiter). The plan names JUnit 5, not 6, so the 5.x line's latest stable is the pin.
+junitJupiter = "5.14.5"
+
+# Turbine — Flow assertions in the domain and data tests. Latest stable.
+turbine = "1.2.1"
+
+# Robolectric — needed only if the SQLite contract run (§11) uses it (open item §13.1 item 5).
+robolectric = "4.18.1"
+
+# Detekt — the ForbiddenImport gate on :core-domain (§5 R9, N3). Latest stable. Detekt
+# 2.0.0-alpha is NOT pinned: it requires Kotlin 2.5, Gradle 9.9, AGP 9.5 and JDK 25.
+detekt = "1.23.8"

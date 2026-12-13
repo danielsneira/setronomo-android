@@ -153,23 +153,29 @@ scope even if it looks cheap.
 Researched February 2026 from first-party sources. Every row carries the verification the
 row itself needs: **versions move, and this table is a plan, not a lockfile.**
 
-| Tool | Version to start from | Verify at implementation start | Source |
+| Tool | Pinned version (T01, 2026-12-12) | Verify at implementation start | Source |
 |---|---|---|---|
-| Kotlin | 2.3.10 (Feb 5 2026) | Yes — confirm the current stable and that the Compose compiler plugin ships with it | <https://kotlinlang.org/docs/releases.html> |
-| Jetpack Compose BOM | 2026.02.01 (latest dated ≤ Feb 2026) | Yes — confirm the newest BOM and read the internal versions from its POM; `material3 1.4.0` is the mapped version at this BOM | <https://developer.android.com/develop/ui/compose/bom/bom-mapping> |
-| Android Gradle Plugin | 8.13.2 documented; an AGP 9.x line exists in current docs | Yes — pin at kickoff; decide 8.13.x vs 9.x against the Gradle and Kotlin versions then current | <https://developer.android.com/build/releases/gradle-plugin> |
-| Gradle wrapper | whatever the pinned AGP requires | Yes — take the AGP compatibility table's minimum, not a guess | <https://developer.android.com/build/releases/gradle-plugin#updating-gradle> |
+| Kotlin | 2.3.10 | Yes — confirm the current stable and that the Compose compiler plugin ships with it | <https://kotlinlang.org/docs/releases.html> |
+| Jetpack Compose BOM | 2026.02.01 | Yes — confirm the newest BOM and read the internal versions from its POM; `material3 1.4.0` is the mapped version at this BOM | <https://developer.android.com/develop/ui/compose/bom/bom-mapping> |
+| Android Gradle Plugin | 8.13.2 | Yes — pin at kickoff; decide 8.13.x vs 9.x against the Gradle and Kotlin versions then current | <https://developer.android.com/build/releases/gradle-plugin> |
+| Gradle wrapper | 8.13 | Yes — take the AGP compatibility table's minimum, not a guess | <https://developer.android.com/build/releases/gradle-plugin#updating-gradle> |
 | JDK | 21 | Yes — the source repo already builds on JDK 21, so this is a continuity choice, not a new one | <https://developer.android.com/build/jdks> |
-| Navigation Compose | 2.9.7 (Jan 28 2026) | Yes — confirm and read the `NavHost` + `NavigationBar` pattern from the current guide | <https://developer.android.com/jetpack/androidx/releases/navigation>, <https://developer.android.com/develop/ui/compose/navigation> |
-| `androidx.sqlite` | current stable at kickoff | Yes — confirm the artifact split (`androidx.sqlite:sqlite`, `sqlite-framework`) and whether the bundled driver is the right one | <https://developer.android.com/jetpack/androidx/releases/sqlite> |
+| Navigation Compose | 2.9.8 | Yes — confirm and read the `NavHost` + `NavigationBar` pattern from the current guide | <https://developer.android.com/jetpack/androidx/releases/navigation>, <https://developer.android.com/develop/ui/compose/navigation> |
+| `androidx.sqlite` | 2.7.1 | Yes — confirm the artifact split (`androidx.sqlite:sqlite`, `sqlite-framework`) and whether the bundled driver is the right one | <https://developer.android.com/jetpack/androidx/releases/sqlite> |
 | `AudioTrack` low-latency | platform API, `PERFORMANCE_MODE_LOW_LATENCY` (API 26+) | Yes — confirm on the owner's device with `getPerformanceMode()` returning the requested value | <https://developer.android.com/reference/android/media/AudioTrack.Builder#setPerformanceMode(int)> |
 | Oboe (escalation only) | 1.10.x | Yes — only if the gate in N1 opens | <https://github.com/google/oboe/releases>, <https://developer.android.com/ndk/guides/audio/oboe> |
 | Google's audio-latency guidance | current | Yes — it recommends Oboe for lowest latency and blesses `AudioTrack` low-latency for generated content | <https://developer.android.com/ndk/guides/audio/audio-latency> |
-| JUnit 5 / `kotlin.test` | current | Yes | <https://junit.org/junit5/> |
-| Turbine | current | Yes | <https://github.com/cashapp/turbine> |
+| JUnit 5 / `kotlin.test` | 5.14.5 | Yes | <https://junit.org/junit5/> |
+| Turbine | 1.2.1 | Yes | <https://github.com/cashapp/turbine> |
 | Compose UI Test (`androidx.compose.ui:ui-test-junit4`) | matched to the BOM | Yes | <https://developer.android.com/develop/ui/compose/testing> |
-| Robolectric | current | Yes — needed only if the SQLite contract run uses it (see §11) | <https://robolectric.org/> |
-| Detekt | current | Yes | <https://detekt.dev/> |
+| Robolectric | 4.18.1 | Yes — needed only if the SQLite contract run uses it (see §11) | <https://robolectric.org/> |
+| Detekt | 1.23.8 | Yes | <https://detekt.dev/> |
+
+**Pins recorded 2026-12-12 (T01) and carried in `gradle/libs.versions.toml`.** Navigation stays
+on the 2.9 line and the Compose BOM on 2026.02.01 because the 2.10 line and the newer Compose
+generation ship with AGP 9.2.0+ / compileSdk 37 requirements that the pinned AGP 8.13.2 cannot
+meet — Kotlin 2.3.10's tested AGP range is 8.2.2–9.0.0. Detekt 2.0.0-alpha is excluded for the
+same reason (it requires Kotlin 2.5, Gradle 9.9, AGP 9.5 and JDK 25).
 
 **No first-party source recommends View XML for a new app in February 2026.** Compose via
 the BOM is the plan's assumption, and the plan's screens (§9) are Compose.
