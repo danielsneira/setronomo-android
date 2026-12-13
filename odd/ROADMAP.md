@@ -25,7 +25,7 @@ same session (`:tools:driftlog` in P1.7, `docs/adr/` in P2.7), for the same reas
   Ref: §10 T01, §6 "Modules", §3
 - [x] P0.3 — Add the root `build.gradle.kts` and `detekt.yml` with the `ForbiddenImport` gate on `:core-domain`.
   Ref: §10 T01, §5 R9, N3
-- [ ] P0.4 — Configure `core-domain/build.gradle.kts` as `kotlin("jvm")` only, with JUnit 5 and both test source sets.
+- [x] P0.4 — Configure `core-domain/build.gradle.kts` as `kotlin("jvm")` only, with JUnit 5 and both test source sets.
   Ref: §10 T01, §5 R9, §11.1
 - [ ] P0.5 — Write `PurityTest`, scanning the module's own sources for clock reads, IO, `Random`, coroutines and `android.`.
   Ref: §10 T01, §5 R9, N3
@@ -240,6 +240,7 @@ Recorded by the sessions below; a session records the check and its command, nev
 - [ ] P0.1 — the pinned version catalog resolves in a real Gradle configuration (first runnable once P0.2 lands the wrapper) — `./gradlew help`
 - [ ] P0.2 — the wrapper set is the canonical Gradle 8.13 one and settings.gradle.kts plus the P0.1 catalog resolve in a real configuration — `./gradlew help`
 - [ ] P0.3 — the root `build.gradle.kts` plugin block resolves the three catalog aliases and Detekt's `ForbiddenImport` gate loads from `detekt.yml`, which needs the `pluginManagement` repositories `settings.gradle.kts` does not declare yet (P0.2 left them out deliberately; see L7) — `./gradlew help`
+- [ ] P0.4 — the module script configures in a real Gradle run — plugin aliases, JDK 21 toolchain, the JUnit 5 platform, the detekt gate on the `check` path — `./gradlew :core-domain:check` (prerequisite: the `pluginManagement` repositories L7 names; the `test` half of `check` also needs P0.5's PurityTest before it runs anything)
 
 ## Log
 
@@ -344,3 +345,27 @@ Recorded by the sessions below; a session records the check and its command, nev
   ≤400-line budget, so no history rewrite and no split is needed. The delivery shape for
   publishing (one PR vs chained slices) stays postponed to the owner at PR time, exactly as L5
   recorded.
+
+- **L9** — 2026-12-13 — P0.4 — authored `core-domain/build.gradle.kts` (new, 60 lines): `kotlin("jvm")`
+  and Detekt only (no Android plugin — R9/N3's first gate is the module boundary), `jvmToolchain(21)`
+  per §3's JDK row (also Detekt 1.23.8's maximum), `repositories { mavenCentral() }`, the test
+  dependencies `libs.junit.jupiter` + `kotlin("test")`, `tasks.test { useJUnitPlatform() }` so
+  §11.1's Domain suite is the claim the script makes possible, and `check` wired to depend on
+  `detekt` because detekt.yml's header demands the gate fail the module's `check`; and the catalog's
+  first `[libraries]` block (one alias, `junit-jupiter`, `version.ref = "junitJupiter"`). Decisions,
+  all provisional — owner may override: (a) the task's "both test source sets" is read as the
+  module's own two source sets — `src/main/kotlin` and `src/test/kotlin` — because §6's tree gives
+  `:core-domain` exactly one test source set and the plan's Done-when sentence spans the whole T01
+  skeleton, whose app-side `src/test`/`src/androidTest` pair is P0.6's surface; no `sourceSets`
+  override exists because the Kotlin JVM plugin's conventions already are §6's layout, and PurityTest
+  (P0.5) lands in `src/test`; (b) the `kotlin.test` half of §3's row is wired as `kotlin("test")`,
+  which auto-selects its junit5 variant under `useJUnitPlatform()` and whose version ships with the
+  Kotlin plugin — the catalog's header already records why it has no separate pin; (c) repositories
+  are declared in the module because settings.gradle.kts deliberately declares none (L6); (d) the
+  `check`→`detekt` wiring is explicit even if the plugin hooks it itself, because a redundant
+  `dependsOn` is harmless and an unwired gate is not. Config-only task: no test authored (T01's
+  tests are P0.5's, precedent L4/L6/L7) and no Gradle, Java or kotlinc command ran — this host
+  forbids them. Moved to `## Verification debt`: `./gradlew :core-domain:check` (with L7's
+  `pluginManagement` prerequisite and P0.5's tests named on the debt line). Files touched:
+  `core-domain/build.gradle.kts` (new), `gradle/libs.versions.toml` (`[libraries]` block only),
+  `odd/ROADMAP.md` (P0.4's box, one debt line, this line).

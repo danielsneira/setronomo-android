@@ -61,3 +61,8 @@ detekt = "1.23.8"
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+
+[libraries]
+# Plan §3's "JUnit 5 / `kotlin.test`" row; consumed by `:core-domain`'s test source set
+# (roadmap P0.4). `kotlin.test` is not aliased: its version ships with the Kotlin plugin above.
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junitJupiter" }
