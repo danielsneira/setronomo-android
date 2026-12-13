@@ -1,6 +1,8 @@
 package com.danielneira.setronomo.state
 
 import androidx.lifecycle.ViewModel
+import com.danielneira.setronomo.data.Song
+import com.danielneira.setronomo.domain.Measure
 import com.danielneira.setronomo.domain.accentAt
 import com.danielneira.setronomo.domain.beatFrame
 import com.danielneira.setronomo.domain.clampBpm
@@ -14,8 +16,10 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The one session owner (plan N5): BPM, measure, running and beat index behind a read-only
- * `StateFlow`. This slice holds the start, stop and BPM entry points (T12, P3.2); measure change,
- * `loadSong`, R10's mid-bar change and `haltPlayback` arrive in P3.3.
+ * `StateFlow`. Start, stop and BPM entry points (P3.2); measure change (R3), `loadSong` (R6) and the
+ * shared `haltPlayback` path (P3.3). R10: a BPM change while running touches nothing but the
+ * tempo, so the bar position and the schedule continue; the engine opens a tempo segment at the
+ * next uncommitted beat.
  *
  * The audio clock is injected as [nowFrame] so state tests need no device and no wall clock (R9).
  */
@@ -53,6 +57,35 @@ class MetronomeSessionViewModel(
      * a no-op.
      */
     fun stop() {
+        val current = mutableState.value
+        if (!current.running) return
+        scheduler.cancel()
+        mutableState.value = current.copy(running = false)
+    }
+
+    /**
+     * R3: changing the measure stops playback (when running), keeps the tempo and resets the beat
+     * index to 1, stopped or running alike; the next start begins at beat 1.
+     */
+    fun setMeasure(measure: Measure) {
+        haltPlayback()
+        mutableState.value = mutableState.value.copy(measure = measure, beatIndex = 1)
+    }
+
+    /**
+     * R6: loading a song sets BPM and measure exactly as stored, resets the beat index to 1 and
+     * leaves the metronome stopped. The stored BPM is not re-clamped: it is the persisted value.
+     */
+    fun loadSong(song: Song) {
+        haltPlayback()
+        mutableState.value = mutableState.value.copy(bpm = song.bpm, measure = song.measure, beatIndex = 1)
+    }
+
+    /**
+     * The shared halt path of R3 and R6: cancels the engine and marks the session stopped, but
+     * returns early, touching nothing, when it is already stopped.
+     */
+    private fun haltPlayback() {
         val current = mutableState.value
         if (!current.running) return
         scheduler.cancel()

@@ -1,6 +1,7 @@
 package com.danielneira.setronomo.state
 
 import app.cash.turbine.test
+import com.danielneira.setronomo.data.Song
 import com.danielneira.setronomo.domain.Accent
 import com.danielneira.setronomo.domain.Measure
 import kotlinx.coroutines.runBlocking
@@ -95,6 +96,75 @@ class MetronomeSessionViewModelTest {
             assertEquals(true, awaitItem().running)
             session.stop()
             assertEquals(false, awaitItem().running)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    private val stored = Song("s1", "l1", "Stored", bpm = 90, measure = Measure.SIX_EIGHT, position = 2)
+
+    @Test
+    fun `R3 changing the measure while running stops, keeps the tempo and resets to beat 1`() {
+        session.setBpm(150)
+        session.start()
+        session.setMeasure(Measure.THREE_FOUR)
+        assertEquals(MetronomeState(150, Measure.THREE_FOUR, running = false, beatIndex = 1), session.state.value)
+        assertEquals(1, scheduler.cancelCount)
+    }
+
+    @Test
+    fun `R3 changing the measure while stopped resets to beat 1 without touching the engine`() {
+        session.setMeasure(Measure.TWO_FOUR)
+        assertEquals(MetronomeState(120, Measure.TWO_FOUR, running = false, beatIndex = 1), session.state.value)
+        assertEquals(0, scheduler.cancelCount)
+    }
+
+    @Test
+    fun `R3 the next start after a measure change begins at beat 1`() {
+        session.start()
+        session.setMeasure(Measure.SIX_EIGHT)
+        session.start()
+        assertEquals(1, session.state.value.beatIndex)
+        assertTrue(session.state.value.running)
+        assertEquals(Accent.ACCENT, scheduler.beats.last().accent)
+    }
+
+    @Test
+    fun `R6 loadSong sets BPM and measure as stored, beat 1, stopped`() {
+        session.loadSong(stored)
+        assertEquals(MetronomeState(90, Measure.SIX_EIGHT, running = false, beatIndex = 1), session.state.value)
+    }
+
+    @Test
+    fun `R6 loadSong while running halts playback through the engine's stop`() {
+        session.start()
+        session.loadSong(stored)
+        assertFalse(session.state.value.running)
+        assertEquals(1, scheduler.cancelCount)
+    }
+
+    @Test
+    fun `haltPlayback returns early when already stopped so loadSong never cancels the engine`() {
+        session.loadSong(stored)
+        assertEquals(0, scheduler.cancelCount)
+    }
+
+    @Test
+    fun `R10 a BPM change while running keeps running, the bar position and the engine`() {
+        session.start()
+        session.setBpm(200)
+        assertEquals(MetronomeState(200, Measure.FOUR_FOUR, running = true, beatIndex = 1), session.state.value)
+        assertEquals(0, scheduler.cancelCount)
+        assertEquals(1, scheduler.beats.size)
+    }
+
+    @Test
+    fun `the state flow emits one snapshot per measure change`() = runBlocking {
+        session.state.test {
+            awaitItem()
+            session.setMeasure(Measure.THREE_FOUR)
+            assertEquals(Measure.THREE_FOUR, awaitItem().measure)
+            session.loadSong(stored)
+            assertEquals(Measure.SIX_EIGHT, awaitItem().measure)
             cancelAndIgnoreRemainingEvents()
         }
     }
