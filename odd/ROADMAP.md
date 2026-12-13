@@ -27,7 +27,7 @@ same session (`:tools:driftlog` in P1.7, `docs/adr/` in P2.7), for the same reas
   Ref: §10 T01, §5 R9, N3
 - [x] P0.4 — Configure `core-domain/build.gradle.kts` as `kotlin("jvm")` only, with JUnit 5 and both test source sets.
   Ref: §10 T01, §5 R9, §11.1
-- [ ] P0.5 — Write `PurityTest`, scanning the module's own sources for clock reads, IO, `Random`, coroutines and `android.`.
+- [x] P0.5 — Write `PurityTest`, scanning the module's own sources for clock reads, IO, `Random`, coroutines and `android.`.
   Ref: §10 T01, §5 R9, N3
 - [ ] P0.6 — Configure `app/build.gradle.kts` — AGP, Compose BOM, SDK levels, `versionName`/`versionCode` — and record the SDK levels in §3.
   Ref: §10 T01, §3, §12.2, §13.1 item 3
@@ -241,6 +241,7 @@ Recorded by the sessions below; a session records the check and its command, nev
 - [ ] P0.2 — the wrapper set is the canonical Gradle 8.13 one and settings.gradle.kts plus the P0.1 catalog resolve in a real configuration — `./gradlew help`
 - [ ] P0.3 — the root `build.gradle.kts` plugin block resolves the three catalog aliases and Detekt's `ForbiddenImport` gate loads from `detekt.yml`, which needs the `pluginManagement` repositories `settings.gradle.kts` does not declare yet (P0.2 left them out deliberately; see L7) — `./gradlew help`
 - [ ] P0.4 — the module script configures in a real Gradle run — plugin aliases, JDK 21 toolchain, the JUnit 5 platform, the detekt gate on the `check` path — `./gradlew :core-domain:check` (prerequisite: the `pluginManagement` repositories L7 names; the `test` half of `check` also needs P0.5's PurityTest before it runs anything)
+- [ ] P0.5 — PurityTest's four JVM tests run on the Domain suite: the real-source scan green through the P0.5→P1.1 vacuous window (asserted, not silent), a planted `System.currentTimeMillis()` red, and the missing-module case failing rather than passing — `./gradlew :core-domain:test` (prerequisites: L7's `pluginManagement` repositories and the P0.4 wiring)
 
 ## Log
 
@@ -376,3 +377,34 @@ Recorded by the sessions below; a session records the check and its command, nev
   session's own work unit stays inside the ≤400-line budget, so no history rewrite and no split is
   needed. The delivery shape for publishing (one PR vs chained slices) stays postponed to the
   owner at PR time, exactly as L5 and L8 recorded.
+
+- **L11** — 2026-12-13 — P0.5 — authored
+  `core-domain/src/test/kotlin/com/danielneira/setronomo/domain/PurityTest.kt` (new, 271 lines):
+  a pure `PurityScanner.scan(source, path)` returning one hit per (line, token) for N3's seven
+  verbatim tokens (`System.currentTimeMillis`, `System.nanoTime`, `java.io`, `java.nio`,
+  `java.util.Random`, `kotlinx.coroutines`, `android.`), a `purityFailureMessage` that reports each
+  hit as `path:line: token in \`text\``, and four `@Test` methods — the real-source scan, planted
+  clock reads (both of N3's), planted imports (the five import-visible tokens) and the file:line
+  reporting contract, matching T01's "4 JVM tests" goal. The scan reaches files through
+  fully-qualified `java.io.File(...)` with no import of a forbidden package, because detekt.yml's
+  `ForbiddenImport` gate scans test sources too and would otherwise fail on the scanner itself;
+  the file's header states that boundary in full. Decisions, all provisional — owner may override:
+  (a) the scan covers `src/main/kotlin` only — R9 governs domain functions, and test sources are the
+  scanner, not the scanned; (b) the first revision's fail-on-missing-root policy was replaced
+  because it made the suite red across the P0.5→P1.1 window (no domain `.kt` file exists until P1.1
+  authors `tempo.kt`) and T01's Done-when requires `./gradlew :core-domain:test` green when the
+  P0 skeleton completes; the locator now separates the two states: a LOCATED module with zero
+  sources passes vacuously through an assertion whose message names P1.1's `tempo.kt` as the end
+  of the window (printed too, since JUnit shows no passing messages), while an UNLOCATABLE module
+  always fails naming the working directory — a pass that grepped nothing would be the one way this
+  test could lie; (c) step 2 of the locator excludes `core-domain/build.gradle.kts` because the
+  repository root also holds a `build.gradle.kts` (P0.3's aggregate script) and without the
+  exclusion a repo-root run would report itself as an empty module — a vacuous pass while real
+  sources exist after P1.1; (d) planted-violation snippets are in-memory strings, not planted
+  files, so T01's "fails on a planted `System.currentTimeMillis()` call" is proven by the detector
+  test without mutating the source tree a real plant would require. No Gradle, kotlinc or test
+  command ran — this host forbids them; the RED/GREEN runs are debt, not claims. Moved to
+  `## Verification debt`: `./gradlew :core-domain:test` (with L7's `pluginManagement`
+  prerequisite and the P0.4 wiring named on the debt line). Files touched:
+  `core-domain/src/test/kotlin/com/danielneira/setronomo/domain/PurityTest.kt` (new),
+  `odd/ROADMAP.md` (P0.5's box, one debt line, this line).
