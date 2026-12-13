@@ -24,4 +24,7 @@ interface BeatScheduler {
 
     /** Drop everything already queued; used when playback stops (R12). */
     fun cancel()
+
+    /** Scale the click's gain: 1.0 is nominal, lower ducks it (R16). Takes effect from the next block. */
+    fun setGain(gain: Float)
 }

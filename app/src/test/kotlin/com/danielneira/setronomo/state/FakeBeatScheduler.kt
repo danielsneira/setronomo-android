@@ -8,6 +8,7 @@ class FakeBeatScheduler : BeatScheduler {
     val beats: MutableList<ScheduledBeat> = mutableListOf()
     var cancelCount: Int = 0
         private set
+    val gains: MutableList<Float> = mutableListOf()
 
     override fun scheduleBeat(beat: ScheduledBeat) {
         beats += beat
@@ -15,5 +16,9 @@ class FakeBeatScheduler : BeatScheduler {
 
     override fun cancel() {
         cancelCount += 1
+    }
+
+    override fun setGain(gain: Float) {
+        gains += gain
     }
 }

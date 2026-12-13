@@ -33,6 +33,8 @@ class MetronomeSessionViewModel(
     /** The session snapshot the UI collects. */
     val state: StateFlow<MetronomeState> = mutableState.asStateFlow()
 
+    private val runningListeners = mutableListOf<(Boolean) -> Unit>()
+
     /**
      * R11: start from stopped always begins at beat 1. Anchors a new origin at the audio clock's
      * current frame and hands the first beat to the scheduler. Starting while running is a no-op.
@@ -41,7 +43,7 @@ class MetronomeSessionViewModel(
         val current = mutableState.value
         if (current.running) return
         val origin = nowFrame()
-        mutableState.value = current.copy(running = true, beatIndex = 1)
+        publish(current.copy(running = true, beatIndex = 1))
         scheduler.scheduleBeat(
             ScheduledBeat(
                 frame = beatFrame(origin, 0, sampleRate, current.bpm),
@@ -60,7 +62,7 @@ class MetronomeSessionViewModel(
         val current = mutableState.value
         if (!current.running) return
         scheduler.cancel()
-        mutableState.value = current.copy(running = false)
+        publish(current.copy(running = false))
     }
 
     /**
@@ -89,7 +91,22 @@ class MetronomeSessionViewModel(
         val current = mutableState.value
         if (!current.running) return
         scheduler.cancel()
-        mutableState.value = current.copy(running = false)
+        publish(current.copy(running = false))
+    }
+
+    /**
+     * Publishes a snapshot and notifies the running listeners when `running` changed. Start, stop
+     * and the shared halt path all go through here, so each transition is seen once.
+     */
+    private fun publish(next: MetronomeState) {
+        val wasRunning = mutableState.value.running
+        mutableState.value = next
+        if (next.running != wasRunning) runningListeners.forEach { it(next.running) }
+    }
+
+    /** Registers a callback for every change of `running` (N8: the focus request mirrors it). */
+    fun onRunningChanged(listener: (Boolean) -> Unit) {
+        runningListeners += listener
     }
 
     /** R1: any entry is rounded half up and clamped to 30..300 before it is stored. */

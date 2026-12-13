@@ -35,6 +35,9 @@ class AudioTrackEngine(private val sampleRate: Int) : BeatScheduler {
     @Volatile
     private var running = false
 
+    @Volatile
+    private var clickGain = NOMINAL_GAIN
+
     /** Beats dropped as late (§7.6), read by the drift harness so a clean drift number cannot hide them. */
     val droppedBeats: Int
         get() = synchronized(lock) { queue.droppedBeats }
@@ -56,6 +59,10 @@ class AudioTrackEngine(private val sampleRate: Int) : BeatScheduler {
 
     override fun cancel() {
         synchronized(lock) { queue.cancel() }
+    }
+
+    override fun setGain(gain: Float) {
+        clickGain = gain
     }
 
     /**
@@ -138,11 +145,18 @@ class AudioTrackEngine(private val sampleRate: Int) : BeatScheduler {
         audio.play()
         while (running) {
             synchronized(lock) { queue.fillNextBlock(block) }
+            scaleBlock(block, clickGain)
             if (audio.write(block, 0, block.size, AudioTrack.WRITE_BLOCKING) < 0) break
         }
     }
 
+    private fun scaleBlock(block: ShortArray, gain: Float) {
+        if (gain == NOMINAL_GAIN) return
+        for (i in block.indices) block[i] = (block[i] * gain).toInt().toShort()
+    }
+
     private companion object {
         const val RELEASE_JOIN_MS = 500L
+        const val NOMINAL_GAIN = 1f
     }
 }
