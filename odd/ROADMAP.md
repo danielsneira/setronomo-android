@@ -408,3 +408,10 @@ Recorded by the sessions below; a session records the check and its command, nev
   prerequisite and the P0.4 wiring named on the debt line). Files touched:
   `core-domain/src/test/kotlin/com/danielneira/setronomo/domain/PurityTest.kt` (new),
   `odd/ROADMAP.md` (P0.5's box, one debt line, this line).
+
+- **L12** — 2026-12-13 — slice boundary — the cumulative authored history on `develop` since
+  `main` passed the ~400-line review slice a fourth time at commit d7cff66 (P0.5; 1382 authored
+  changed lines across 11 commits, the boundary crossed with the PurityTest slice). Each
+  session's own work unit stays inside the ≤400-line budget, so no history rewrite and no split
+  is needed. The delivery shape for publishing (one PR vs chained slices) stays postponed to
+  the owner at PR time, exactly as L5, L8 and L10 recorded.
