@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Setronomo — the application manifest.
+
+    The shape of this file is pinned by the plan, not left to chance:
+
+    * Permission-free by design (plan N7, D8). Playback is foreground only: a
+      lifecycle observer stops the run when the app leaves the foreground, so no
+      Android permission of any kind is declared here. Adding one later means
+      revisiting N7/D8 first.
+
+    * No background component (plan N7). There is no playback service, no
+      receiver and no provider: the audio engine lives and dies with the
+      foreground process, and holding the screen while running is done with a
+      window flag rather than anything declared in this file.
+
+    * No "package" attribute on <manifest>. The module's namespace
+      (com.danielneira.setronomo) is declared in app/build.gradle.kts, and AGP 8
+      rejects a manifest package alongside it.
+
+    * The launcher label is the literal app name taken from the source
+      app.json ("Setronomo"). It is a plain attribute literal on purpose: UI copy
+      lives in the Kotlin Strings table (plan N4) and this module has no res/
+      directory, so there is no string resource to reference.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application android:label="Setronomo">
+
+        <!--
+            The single launchable activity.
+
+            * MainActivity.kt itself is a later roadmap task (P4.3 / plan §10 T17).
+              The declaration is authored now so the orientation lock, the launch
+              intent and the permission-free shape of the app are pinned before any
+              UI exists.
+
+            * The portrait orientation lock declared below matches the source's
+              app.json and is load-bearing, for the same reason
+              odd/tasks/0.1b.md L15 gives: portrait is what keeps the four
+              content-bounded dialogs out of a row-overflow defect (plan §9.1).
+
+            * android:exported="true" is mandatory for an activity with an intent
+              filter from Android 12 onward: this is the launcher entry point.
+        -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+        </activity>
+
+    </application>
+
+</manifest>
