@@ -181,18 +181,22 @@ The signed artifact and the device facts no test can answer (§10 Milestone 5, �
   Ref: §10 T28, §14
 - [ ] P5.5 — Run T28's device checklist on the Mac and record the observed evidence per R#.
   Ref: §10 T28, §13.1 item 8, §13.2
+  Device-only: the session authors the checklist and everything authoring can produce here,
+  records the run under `## Verification debt`, and postpones the run itself for the owner's Mac.
 
 Exit: the first `versionName 0.1.0` release is built and its device evidence recorded, which
-is 0.1b plus 0.1c parity. The pull request from `develop` to `main` is the owner's decision and
-no session opens it.
+is 0.1b plus 0.1c parity. Both are `Postponed:` items on this host — the artifact and its device
+evidence wait for the owner's Mac; the pull request from `develop` to `main` is logged the same
+way and never opened by a session.
 
 ## Session protocol
 
 One session, one task, in this order:
 
 1. Read `AGENTS.md` in this repository, then this file's `## Phases` from the top.
-2. Take the **first unchecked task**. Read every section its `Ref:` line names in
-   `IMPLEMENTATION_PLAN.md` before writing anything — the rules R1–R21 are the specification.
+2. Take the **first unchecked task that is not marked `Postponed:`**. Read every section its
+   `Ref:` line names in `IMPLEMENTATION_PLAN.md` before writing anything — the rules R1–R21 are
+   the specification.
 3. Implement the task completely: the code **and** its tests in the same session, the test
    written first in intent, asserting the exact strings the rule names.
 4. Never run a Gradle task, a build, a test run or a device procedure on this host. Record each
@@ -203,10 +207,23 @@ One session, one task, in this order:
    the files touched, and every check moved to `## Verification debt`.
 7. Commit the work unit on `develop`: Conventional Commits, English, and the `Commit
    checkpoint` message when the plan records one for that task.
-8. Stop. The next task belongs to the next session.
+8. Stop. The next task belongs to the next session — unless the task this session took was
+   marked `Postponed:`, in which case the session goes on with the next unchecked task that is
+   not marked `Postponed:`.
 
 If the unchecked task cannot fit one session's budget (~400 authored lines), split it in place
 into `<id>a` / `<id>b`, keep the same `Ref:` on both, log the split, and do only the first half.
+
+Neither a postponement nor an owner gate ever stops a session. A task that hits a
+mandatory-permission wall — push, a pull request, a merge to `main`, release signing with the
+real keystore, publishing anything, a destructive git command — is never attempted: write a
+one-line `Postponed: <task id> — <the action> — waits for the owner` in `## Log`, repeat it under
+the task in `## Phases` (a note, not a box change), and continue with the next unchecked task
+that is not marked `Postponed:`. A `Gate: owner` (a decision §13.1 assigns to the owner) is
+resolved BY THE SESSION using the plan's own recommendation and logged in `## Log` as a
+provisional decision — one line of rationale plus `provisional — owner may override`. A
+device-only step is authored as far as authoring goes here and its run is postponed, not skipped:
+the session never waits for the owner to allow a build, a device run or a release.
 
 ## Verification debt
 
@@ -228,3 +245,16 @@ recorded yet: no session has run.
   > «El primer paso, va a ser, tomar el implementation_plan, y organizarlo en fases que se puedan realizar en una sesion orquestada, pequenos pasos es mejor. Para los cambios, vamos a usar una rama develop, al final cuando este listo armamos el PR de la primera version hacia 'main'. Tambien hay que crear el entorno de cada uno, asegurate que eso sea el primer paso en cada directorio.»
 
 - **L2** — 2026-12-12 — owner decision, plan D4 / N12, the application id. Verbatim answer: «com.danielneira.setronomo» — the React Native app's `app.json` package id, kept so a same-signed native APK upgrades the installed app in place and keeps its rows through migration. Decision recorded here because `IMPLEMENTATION_PLAN.md` has no Log section (its §13 is `13.1 Open` + `13.2 Risks`) and is read-only outside T01's own Done-when; D4's plan rows and the workspace already put sources under `com/danielneira/setronomo/` (§6 "Modules"). Files touched: `odd/ROADMAP.md` only (this line, and the `Owner answer:` note on P5.1's ref block, the T27 gate §13.1 item 1 assigns to the owner). No box checked; no check moved to `## Verification debt`.
+
+- **L3** — 2026-12-12 — owner directive, quoted verbatim:
+
+  > «Otra cosa, voy a necesitar que el orquestador tome las decisiones, yo no voy a estar para tomar decisiones, y si hay acciones que obligatoriamente requieren permiso, que sean postergadas. Y usemos el mismo criterio que en "michi-wiki" este pc no soporta builds o testing en dispositivos o simuladores. Asi que las pruebas van a ser solamente testing, hasta que yo pueda hacer pruebas reales en dispositivo y usando un pc capaz de correr las simulaciones»
+
+  The session takes every decision the plan leaves open: an owner gate is resolved with the
+  plan's own recommendation and logged as provisional (owner may override), a
+  mandatory-permission action is logged under `Postponed:` and the session moves to the next
+  actionable task, and verification is unit-test level only — the michi-wiki criterion — until
+  the owner runs real device tests on a capable machine. Files touched: `AGENTS.md`
+  (`## Host limits`, `## ODD-lite discipline`, `## Git rules`, `## Unattended rules`,
+  `## What is next`) and `odd/ROADMAP.md` (`## Session protocol`, P5's exit, P5.5's device-only
+  note, this line). No box checked or unchecked; no check moved to `## Verification debt`.

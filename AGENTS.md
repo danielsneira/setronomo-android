@@ -23,6 +23,14 @@ Gradle build would OOM this machine and take the session down mid-edit.
 **Allowed:** reading files, `find`/`grep`, `git status`/`git diff`/`git log`, and writing the
 files the task names.
 
+**No builds, no device testing — the same criterion as the michi-wiki project.** This PC
+supports no builds and no device, emulator or simulator testing. Verification here is
+unit-test level only: tests are authored alongside the code they describe, in the same session,
+and their execution is recorded under `odd/ROADMAP.md` → `## Verification debt`. All build and
+device evidence is postponed until the owner runs real device tests on a capable machine (the
+Mac). A device-only step is authored as far as authoring goes here; its run is postponed, never
+skipped and never waited on.
+
 **A check you did not run is not a check that passed.** Never write "tests pass", "the build
 works", "analyze is clean" or a green tick for anything that was not executed. Record every
 build, test run and device procedure under `odd/ROADMAP.md` → `## Verification debt`, with the
@@ -32,7 +40,8 @@ owner's phone; a session that cannot verify a task still authors it completely.
 ## ODD-lite discipline
 
 - **One roadmap task per session.** The first unchecked task in `odd/ROADMAP.md` →
-  `## Phases`, and nothing else. Not two tasks, not "the rest of the phase".
+  `## Phases` that is not marked `Postponed:`, and nothing else. Not two tasks, not "the rest of
+  the phase".
 - **Read the task's `Ref:` sections before writing code.** The task line is one imperative
   sentence; the section it cites is the work. Rules R1–R21 (`IMPLEMENTATION_PLAN.md` §5) are
   the specification — quote them, never paraphrase them.
@@ -57,11 +66,12 @@ owner's phone; a session that cannot verify a task still authors it completely.
 - Conventional Commits, English, one work unit per commit; when the plan records a `Commit
   checkpoint` for the task, use that message.
 - **Never push. Never open a pull request. Never merge.** Push, the PR and the first release
-  merge to `main` are the owner's decisions.
+  merge to `main` are postponed, not decided here: they are logged under `Postponed:` in
+  `odd/ROADMAP.md` → `## Log` and the session continues with the next actionable task.
 - **Never touch `main`**: no checkout, no commit, no merge, no rebase onto it.
 - **Never run a destructive git command** — no `reset`, no `clean`, no `checkout --`, no
   `restore`, no `stash drop`, no `branch -D`, no history rewriting, no `--force`, no
-  `--no-verify`.
+  `--no-verify`. If a task seems to need one, it is a `Postponed:` item, not a session decision.
 - Never stage or commit anything outside the task's surfaces, and never commit
   `keystore.properties`, a keystore, `local.properties` or anything under `build/`.
 
@@ -70,16 +80,26 @@ owner's phone; a session that cannot verify a task still authors it completely.
 - **Do not ask questions mid-session.** Make the bounded decision the plan supports — the
   smallest, most reversible option — and record it in `odd/ROADMAP.md` → `## Log` with the
   reason it was taken.
-- **If genuinely blocked** (an open decision the plan assigns to the owner, a missing file, an
-  ambiguity no `Ref:` resolves): leave the task unchecked, append a `## Log` line saying
-  exactly what is missing and what the session would have done, and stop cleanly. Do not
-  improvise around it and do not start a different task.
+- **The session never waits for the owner.** An owner gate (`Gate: owner` in
+  `odd/ROADMAP.md`, or any decision the plan assigns to the owner) is resolved BY THE SESSION
+  using the plan's own recommendation — the option the cited `Ref:` section names. The
+  resolution is logged in `odd/ROADMAP.md` → `## Log` as a **provisional decision**: one line of
+  rationale plus the marker `provisional — owner may override`. The owner may overrule it
+  later; the session does not hold the task open for that.
+- **Postponed, never blocking.** Actions that mandatorily require the owner's permission —
+  push, a pull request, a merge to `main`, release signing with the real keystore, publishing
+  anything — are never attempted. The session logs them under a `Postponed:` line in
+  `odd/ROADMAP.md` → `## Log`, marks the task they hold the same way, and moves on to the next
+  actionable task.
+- **If genuinely blocked** (a missing file, an ambiguity no `Ref:` resolves): leave the task
+  unchecked, append a `## Log` line saying exactly what is missing and what the session would
+  have done, and stop cleanly. Do not improvise around it and do not start a different task.
 - **Log every session.** One `## Log` entry: date, task id, what was authored, the decisions
   taken and why, the files touched, and every check moved to `## Verification debt`.
-- **The plan's open decisions stay the owner's.** D4 (app name and package id, §13.1 item 1),
-  the Oboe escalation (N1, §13.1 item 4) and the acceptance of device evidence are not a
-  session's to settle: implement what the plan says, log the dependency, and leave the
-  decision open.
+- **Open decisions are settled provisionally, not left open.** D4 (app name and package id,
+  §13.1 item 1), the Oboe escalation (N1, §13.1 item 4) and the acceptance of device evidence
+  are resolved by the session with the plan's own recommendation, logged as provisional in
+  `## Log`, and stay the owner's to override. D4 is already answered (roadmap L2).
 - `IMPLEMENTATION_PLAN.md` is read-only except where a task's own Done-when authorizes a
   change (T01's pinned versions and SDK levels in §3). Any other disagreement between plan and
   code is recorded in `odd/ROADMAP.md` → `## Log`, not edited into the plan.
@@ -87,4 +107,4 @@ owner's phone; a session that cannot verify a task still authors it completely.
 ## What is next
 
 `odd/ROADMAP.md` is the single source of "what is next": its `## Phases` list is ordered and
-the first unchecked task is the next session's whole job.
+the first unchecked task not marked `Postponed:` is the next session's whole job.
