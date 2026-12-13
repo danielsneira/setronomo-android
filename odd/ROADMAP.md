@@ -21,7 +21,7 @@ same session (`:tools:driftlog` in P1.7, `docs/adr/` in P2.7), for the same reas
 
 - [x] P0.1 — Pin every tool of §3 in `gradle/libs.versions.toml` and write the pins back into §3.
   Ref: §10 T01, §3, §13.1 items 2, 3 and 6
-- [ ] P0.2 — Add the Gradle wrapper and `settings.gradle.kts` declaring `:core-domain`, `:app` and `:tools:driftlog`.
+- [x] P0.2 — Add the Gradle wrapper and `settings.gradle.kts` declaring `:core-domain`, `:app` and `:tools:driftlog`.
   Ref: §10 T01, §6 "Modules", §3
 - [ ] P0.3 — Add the root `build.gradle.kts` and `detekt.yml` with the `ForbiddenImport` gate on `:core-domain`.
   Ref: §10 T01, §5 R9, N3
@@ -238,6 +238,7 @@ this form, with the exact command that will run it:
 Recorded by the sessions below; a session records the check and its command, never a result it did not observe.
 
 - [ ] P0.1 — the pinned version catalog resolves in a real Gradle configuration (first runnable once P0.2 lands the wrapper) — `./gradlew help`
+- [ ] P0.2 — the wrapper set is the canonical Gradle 8.13 one and settings.gradle.kts plus the P0.1 catalog resolve in a real configuration — `./gradlew help`
 
 ## Log
 
@@ -284,3 +285,25 @@ Recorded by the sessions below; a session records the check and its command, nev
   session's own work unit stays inside the ≤400-line budget, so no history rewrite and no
   split is needed. The delivery shape for publishing (one PR vs chained slices) is postponed
   to the owner at PR time, like every publishing action.
+
+- **L6** — 2026-12-12 — P0.2 — added the Gradle wrapper and `settings.gradle.kts`. Authored:
+  `gradlew`, `gradlew.bat` and `gradle/wrapper/gradle-wrapper.jar` as plain file fetches from the
+  official `gradle/gradle` repository at tag `v8.13.0` (8774, 2894 and 43705 bytes), `gradlew`
+  made executable; `gradle/wrapper/gradle-wrapper.properties` with the wrapper task's standard bin
+  fields and `distributionUrl=https\://services.gradle.org/distributions/gradle-8.13-bin.zip`
+  (§3 pins the wrapper at 8.13); `settings.gradle.kts` with `rootProject.name` and the three
+  includes of §6 "Modules" — `:core-domain`, `:app`, `:tools:driftlog` — and nothing else (no
+  `pluginManagement`, no `dependencyResolutionManagement`). Decisions, all provisional — owner
+  may override: (a) the wrapper files come from the official `gradle/gradle` `v8.13.0` tag
+  because this host forbids running any Gradle task, so the wrapper task that normally writes
+  the jar cannot run here and the jar cannot be generated; (b) `rootProject.name =
+  "setronomo-android"` because the plan names no root project name and §6's tree names the
+  directory `Setronomo-Android/` — the repository's own name is the smallest reversible choice;
+  (c) this slice commit uses a slice-specific Conventional Commit message
+  (`chore(build): add Gradle 8.13 wrapper and settings.gradle.kts`), following the P0.1
+  precedent, with plan T01's checkpoint message (`chore(build): gradle skeleton with a pure
+  core-domain module`) reserved for the slice that completes the skeleton; (d) config-only task,
+  no test authored — T01's tests are P0.5's; (e) no Gradle command ran, so every check moved to
+  `## Verification debt`: `./gradlew help`. Files touched: `gradlew` (new), `gradlew.bat` (new),
+  `gradle/wrapper/gradle-wrapper.jar` (new), `gradle/wrapper/gradle-wrapper.properties` (new),
+  `settings.gradle.kts` (new), `odd/ROADMAP.md` (P0.2's box, one debt line, this line).
