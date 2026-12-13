@@ -1,0 +1,227 @@
+# Setronomo Android — phased roadmap for orchestrated sessions
+
+Execution order for unattended sessions on this host: one task per ~30-minute session. The
+plan of record is [`../IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md); this file only
+orders it, never restates it, and loses on any conflict. Rule text is quoted, not paraphrased.
+
+## Phases
+
+Every task below is one task of the plan's `§10 Task breakdown`, or half of one where a single
+session cannot finish it; nothing here is scope the plan does not have. The split rule is the
+closing paragraph of `## Session protocol`.
+
+### P0 — Development environment / project scaffold
+
+The owner's rule: the environment is the first step in each directory. This phase builds this
+directory's environment — the Gradle build, the pure module boundary that *is* the proof of
+R9, the app module and its manifest — before any behaviour exists. Each later session that
+opens a new module or directory authors that directory's build and config files first in the
+same session (`:tools:driftlog` in P1.7, `docs/adr/` in P2.7), for the same reason.
+`.gitignore` already exists; P5.1 extends it.
+
+- [ ] P0.1 — Pin every tool of §3 in `gradle/libs.versions.toml` and write the pins back into §3.
+  Ref: §10 T01, §3, §13.1 items 2, 3 and 6
+- [ ] P0.2 — Add the Gradle wrapper and `settings.gradle.kts` declaring `:core-domain`, `:app` and `:tools:driftlog`.
+  Ref: §10 T01, §6 "Modules", §3
+- [ ] P0.3 — Add the root `build.gradle.kts` and `detekt.yml` with the `ForbiddenImport` gate on `:core-domain`.
+  Ref: §10 T01, §5 R9, N3
+- [ ] P0.4 — Configure `core-domain/build.gradle.kts` as `kotlin("jvm")` only, with JUnit 5 and both test source sets.
+  Ref: §10 T01, §5 R9, §11.1
+- [ ] P0.5 — Write `PurityTest`, scanning the module's own sources for clock reads, IO, `Random`, coroutines and `android.`.
+  Ref: §10 T01, §5 R9, N3
+- [ ] P0.6 — Configure `app/build.gradle.kts` — AGP, Compose BOM, SDK levels, `versionName`/`versionCode` — and record the SDK levels in §3.
+  Ref: §10 T01, §3, §12.2, §13.1 item 3
+- [ ] P0.7 — Write `app/src/main/AndroidManifest.xml`: portrait only, no `<uses-permission>`, no service.
+  Ref: §10 T01, N7, D8, §9.1
+
+Exit: `./gradlew :core-domain:test` runs with no Android artifact on its classpath, a planted
+`import android.util.Log` cannot compile and `PurityTest` fails on a planted clock read
+(§10 T01's Done-when). Every one of those three is recorded under `## Verification debt`, not
+claimed.
+
+### P1 — The pure domain
+
+Every rule that is arithmetic, with no device and no Android artifact on the classpath
+(§10 Milestone 1).
+
+- [ ] P1.1 — Write `tempo.kt` (`clampBpm`, `increment`, `decrement`) and `TempoTest` against R1.
+  Ref: §10 T02, §5 R1
+- [ ] P1.2 — Write `measure.kt` (`ticksPerBar`, `accentAt`, the two-level `Accent`) and `MeasureTest`.
+  Ref: §10 T03, §5 R2
+- [ ] P1.3 — Write `tapTempo.kt` as a reducer over injected timestamps, and `TapTempoTest`.
+  Ref: §10 T04, §5 R4
+- [ ] P1.4 — Write `song.kt` (`SONG_NAME_MAX`, `validateSongName`) and `SongTest`.
+  Ref: §10 T05, §5 R5
+- [ ] P1.5 — Write `clock.kt`'s grid half: origin, beat index at an elapsed time, absolute frame of beat N, and the 60 s table walk.
+  Ref: §10 T06, §5 R9 and R11, §7.1
+- [ ] P1.6 — Add `clock.kt`'s tempo segments: R10's mid-bar BPM change with no lost or repeated beat.
+  Ref: §10 T06, §5 R10, §7.7
+- [ ] P1.7 — Create the `:tools:driftlog` module and its `main` that prints 121 beats and a 0 ms drift summary.
+  Ref: §10 T07, N11, §11.1
+- [ ] P1.8 — Write `duration.kt` (`formatDuration`, `parseDuration`, the 1..3599 range) and `DurationTest`.
+  Ref: §10 T08, §5 R21
+
+Exit: `:core-domain:test` plus `:tools:driftlog:run` prove R1, R2, R4, R5, R9, R10, R11, R12
+and R21's arithmetic with no device and no Android artifact (§10 Milestone 1's exit, the
+source's weekend-1 criterion reached the same way). Both commands go to `## Verification debt`.
+
+### P2 — Data
+
+One seam, two implementations, one contract battery, and the schema treated as the contract
+(§10 Milestone 2, §8).
+
+- [ ] P2.1 — Write the model types and the `SetlistRepository` seam, with `Seed.kt` holding the seed values.
+  Ref: §10 T09, §6 "The four layers — Data", §8.2, §8.3
+- [ ] P2.2 — Write `InMemorySetlistRepository` against the seam.
+  Ref: §10 T09, §8.4
+- [ ] P2.3 — Write the parameterised contract battery and its in-memory runner (R7, R8, R13, R18, R19).
+  Ref: §10 T09, §11.1
+- [ ] P2.4 — Write `SqliteDriver`'s three calls and `Migrations.kt` migration 1 with `user_version`, the seed and `foreign_keys = ON`.
+  Ref: §10 T10, §8.3
+- [ ] P2.5 — Write `SqliteSetlistRepository`: cascade delete, contiguous renumber, negative-parking swap, `created_at` floor.
+  Ref: §10 T10, §8.4
+- [ ] P2.6 — Add the SQLite contract runner and the four migration tests.
+  Ref: §10 T10, §11.1
+- [ ] P2.7 — Prove the `check` constraints fire with a planted out-of-range insert and write `docs/adr/0002-persistence.md`.
+  Ref: §13.1 item 5, N2, §6 "Modules"
+- [ ] P2.8 — Add migration 2's `duration_seconds` across the seam, both implementations and the battery.
+  Ref: §10 T11, §5 R21, §8.3
+
+Exit: the same battery passes twice, against an in-memory store and against real SQLite, and
+a version-1 database opens with its rows intact (§10 Milestone 2's exit). Deferred: the whole
+battery, the migration tests and the planted-violation test need a JVM test run.
+
+### P3 — Session state and audio
+
+One session object over a fake engine first, then the click and the frame cursor
+(§10 Milestone 3, §7).
+
+- [ ] P3.1 — Write `MetronomeState`, the `BeatScheduler` interface and the fake engine the state tests drive.
+  Ref: §10 T12, N5, §6 "The four layers — State"
+- [ ] P3.2 — Write `MetronomeSessionViewModel`'s start, stop and BPM entry points, with R11 and R12 tests.
+  Ref: §10 T12, §5 R11, R12
+- [ ] P3.3 — Add R3's measure change, R6's `loadSong`, R10's mid-bar change and the `haltPlayback` early return, asserted with Turbine.
+  Ref: §10 T12, §5 R3, R6, R10, §11.1
+- [ ] P3.4 — Write `ClickSamples`: two mono `ShortArray`s at an injected rate, 30 ms, peak 0.7 and 0.5, zero first and last samples.
+  Ref: §10 T13, §7.3, §14.3 trap 3
+- [ ] P3.5 — Write the pure beat-mixing function and `BeatMixerTest`: exact block offset, a beat spanning two blocks, a late beat dropped and counted, re-segmentation at a tempo change.
+  Ref: §10 T14, §7.2, §14.3 traps 4 and 5
+- [ ] P3.6 — Write `AudioTrackEngine` around the mixer: one dedicated thread, blocking `write()`, a reused block buffer, the underrun count.
+  Ref: §10 T14, N1, §7.5, §7.6
+- [ ] P3.7 — Write `AudioFocusController`: request on start, abandon on stop, duck by gain, `AUDIOFOCUS_LOSS` stops and stays stopped.
+  Ref: §10 T15, N8, §5 R16 and R17, §7.8
+- [ ] P3.8 — Write the instrumentation `DriftHarness` and `docs/adr/0001-tick-clock.md` with its Results section left for the Mac run.
+  Ref: §10 T16, §7.10, §13.1 items 4 and 8
+
+Exit: the audio path exists, the mix arithmetic is proven without a device, and the device
+numbers with the Oboe escalation decision (§10 Milestone 3's exit) are recorded as debt until
+the Mac runs the harness.
+
+### P4 — Screens
+
+Two Compose destinations and the dialogs that carry the rules, in dependency order
+(§10 Milestone 4, §9).
+
+- [ ] P4.1 — Write `Strings.kt` — the one typed table — and its completeness test.
+  Ref: §10 T17, N4, D6, §9.3
+- [ ] P4.2 — Write `Ink.kt` and `AppNavHost.kt`: two top-level destinations and the nested `setlist/{id}` detail.
+  Ref: §10 T17, N6, D10, §9.1
+- [ ] P4.3 — Write `MainActivity`, `AppSession` and `RepositoryProvider` so one session owner sits above both destinations.
+  Ref: §10 T17, §6 "The four layers — State", §9.2
+- [ ] P4.4 — Write `Control.kt`: one pressable, an optional painted symbol, a spoken label and the 44 dp floor.
+  Ref: §10 T18, §9.2
+- [ ] P4.5 — Write `MetronomeScreen`: BPM readout, −/+, the four measures, Start/Stop and the save and tap entry points.
+  Ref: §10 T18, §9.2
+- [ ] P4.6 — Write `SaveSongDialog`: R5's name field, the read-only BPM/measure capture taken when it opens, Save and Cancel.
+  Ref: §10 T18, §5 R5
+- [ ] P4.7 — Write `BpmEntryDialog` and the readout entry point, with R1's parse-and-reject branches.
+  Ref: §10 T19, §5 R1, §6 "Modules"
+- [ ] P4.8 — Add the tap-tempo surface driven by injected timestamps, through R4's series.
+  Ref: §10 T19, §5 R4
+- [ ] P4.9 — Write `BeatDots` from `tickInBar`: nothing marked while stopped, 6/8's two accents drawn unlike the plain beats.
+  Ref: §10 T20, §5 R2, R3 and R11, §9.2
+- [ ] P4.10 — Write `ConfirmDialog` with R20's two exact sentences.
+  Ref: §10 T21, §5 R20
+- [ ] P4.11 — Write `SetlistsScreen` and `SetlistNameDialog`: create, rename, delete with R20's confirmation, live song counts.
+  Ref: §10 T21, §5 R19 and R20, §9.2
+- [ ] P4.12 — Write `SetlistDetailScreen`'s rows: one-tap load per R6 and the row's edit/delete affordance.
+  Ref: §10 T22, §5 R6 and R8, §13.1 item 7
+- [ ] P4.13 — Add move up/down (R13) and advance (R14, disabled at the last song) to the detail screen.
+  Ref: §10 T22, §5 R13 and R14
+- [ ] P4.14 — Add the detail screen's one Start/Stop over the shared session and make the current song unmistakable.
+  Ref: §10 T22, §5 R12, §9.2
+- [ ] P4.15 — Write `EditSongDialog` for the song's name.
+  Ref: §10 T22, §5 R5
+- [ ] P4.16 — Add R18's destination picker: every setlist in creation order, nothing preselected, nothing written without a choice.
+  Ref: §10 T23, §5 R18, D11
+- [ ] P4.17 — Add R18's zero-setlist path: hand off to `SetlistNameDialog`, then append to the list it made.
+  Ref: §10 T23, §5 R18 and R19
+- [ ] P4.18 — Add R21's duration to the song row and the edit form, including set, change and clear.
+  Ref: §10 T24, §5 R21
+- [ ] P4.19 — Write `KeepAwakeController` and `ForegroundObserver`: the window flag while running, `onStop` stops the session.
+  Ref: §10 T25, N7 and N9, §5 R15, §7.9
+- [ ] P4.20 — Review the comments in the five named files against the source's policy and move rationale into `docs/`.
+  Ref: §10 T26
+
+Exit: every screen and dialog of §9 exists with its tests authored, and the UI suite
+(`./gradlew :app:connectedDebugAndroidTest`) is the first thing the Mac owes.
+
+### P5 — Release and evidence
+
+The signed artifact and the device facts no test can answer (§10 Milestone 5, §12, §14).
+
+- [ ] P5.1 — Add N10's release signing config and its missing-`keystore.properties` error, and extend `.gitignore`.
+  Ref: §10 T27, N10, §12.1
+- [ ] P5.2 — Write `docs/adr/0003-release-signing.md` carrying ADR-0007's four consequences.
+  Ref: §10 T27, §12.1
+- [ ] P5.3 — Move `versionName`/`versionCode` into `gradle.properties` and write the README's decision log.
+  Ref: §10 T27, §12.2, §12.3
+- [ ] P5.4 — Seed `docs/parity.md` from §14: one line per rule, per decision and per task series.
+  Ref: §10 T28, §14
+- [ ] P5.5 — Run T28's device checklist on the Mac and record the observed evidence per R#.
+  Ref: §10 T28, §13.1 item 8, §13.2
+
+Exit: the first `versionName 0.1.0` release is built and its device evidence recorded, which
+is 0.1b plus 0.1c parity. The pull request from `develop` to `main` is the owner's decision and
+no session opens it.
+
+## Session protocol
+
+One session, one task, in this order:
+
+1. Read `AGENTS.md` in this repository, then this file's `## Phases` from the top.
+2. Take the **first unchecked task**. Read every section its `Ref:` line names in
+   `IMPLEMENTATION_PLAN.md` before writing anything — the rules R1–R21 are the specification.
+3. Implement the task completely: the code **and** its tests in the same session, the test
+   written first in intent, asserting the exact strings the rule names.
+4. Never run a Gradle task, a build, a test run or a device procedure on this host. Record each
+   one under `## Verification debt` with the exact command that will run it.
+5. Check the box only when the authoring is complete — every surface the task names exists and
+   its tests are written. A deferred run is not a failing task.
+6. Append one `## Log` line: date, task id, what was authored, the decisions taken and why,
+   the files touched, and every check moved to `## Verification debt`.
+7. Commit the work unit on `develop`: Conventional Commits, English, and the `Commit
+   checkpoint` message when the plan records one for that task.
+8. Stop. The next task belongs to the next session.
+
+If the unchecked task cannot fit one session's budget (~400 authored lines), split it in place
+into `<id>a` / `<id>b`, keep the same `Ref:` on both, log the split, and do only the first half.
+
+## Verification debt
+
+Every check only the Mac can run lands here: a Gradle task, a unit or instrumentation test
+run, an APK build, a device procedure. The session that cannot run the check records it in
+this form, with the exact command that will run it:
+
+```text
+- [ ] <task id> — <check> — <exact command>
+```
+
+A session records the check and its command, never a result it did not observe. Nothing
+recorded yet: no session has run.
+
+## Log
+
+- **L1** — the owner's request, verbatim:
+
+  > «El primer paso, va a ser, tomar el implementation_plan, y organizarlo en fases que se puedan realizar en una sesion orquestada, pequenos pasos es mejor. Para los cambios, vamos a usar una rama develop, al final cuando este listo armamos el PR de la primera version hacia 'main'. Tambien hay que crear el entorno de cada uno, asegurate que eso sea el primer paso en cada directorio.»
