@@ -44,7 +44,7 @@ claimed.
 Every rule that is arithmetic, with no device and no Android artifact on the classpath
 (§10 Milestone 1).
 
-- [ ] P1.1 — Write `tempo.kt` (`clampBpm`, `increment`, `decrement`) and `TempoTest` against R1.
+- [x] P1.1 — Write `tempo.kt` (`clampBpm`, `increment`, `decrement`) and `TempoTest` against R1.
   Ref: §10 T02, §5 R1
 - [ ] P1.2 — Write `measure.kt` (`ticksPerBar`, `accentAt`, the two-level `Accent`) and `MeasureTest`.
   Ref: §10 T03, §5 R2
@@ -244,6 +244,7 @@ Recorded by the sessions below; a session records the check and its command, nev
 - [ ] P0.5 — PurityTest's four JVM tests run on the Domain suite: the real-source scan green through the P0.5→P1.1 vacuous window (asserted, not silent), a planted `System.currentTimeMillis()` red, and the missing-module case failing rather than passing — `./gradlew :core-domain:test` (prerequisites: L7's `pluginManagement` repositories and the P0.4 wiring)
 - [ ] P0.6 — the module script configures in a real Gradle run and the catalog's new aliases plus the Compose BOM resolve (prerequisite: L7's pluginManagement repositories) — `./gradlew :app:dependencies --configuration debugCompileClasspath`
 - [ ] P0.7 — the manifest is well-formed for AGP and the merged manifest carries no `<uses-permission>` and no `<service>` — `./gradlew :app:processDebugMainManifest`
+- [ ] P1.1 — TempoTest's 8 JVM tests run on the Domain suite (both bounds, exactly-30/300, round-half-up, stepping, NaN rejection) — `./gradlew :core-domain:test` (prerequisites: L7's `pluginManagement` repositories and the P0.4 wiring; this first real run also ends PurityTest's P0.5→P1.1 vacuous window by giving the scan `tempo.kt` to read)
 
 ## Log
 
@@ -488,3 +489,44 @@ Recorded by the sessions below; a session records the check and its command, nev
   plus this file) stays inside the ≤400-line budget, so no history rewrite and no split is
   needed. The delivery shape for publishing (one PR vs chained slices) stays postponed to the
   owner at PR time, exactly as L14 recorded.
+
+- **L17** — 2026-12-13 — P1.1 — authored
+  `core-domain/src/main/kotlin/com/danielneira/setronomo/domain/tempo.kt` (new, 47 lines) and
+  `core-domain/src/test/kotlin/com/danielneira/setronomo/domain/TempoTest.kt` (new, 84 lines):
+  R1's single owner of BPM arithmetic — `BPM_MIN`/`BPM_MAX` (30/300), `clampBpm` over both `Int`
+  and `Double`, `increment`/`decrement` — plus 8 JVM tests named after R1's sentences, covering
+  T02's named cases: below 30, above 300, exactly 30, exactly 300, non-integer input and the
+  clamp reflected in the returned value. Decisions, all provisional — owner may override:
+  (a) the roadmap's `increment`/`decrement` naming is kept over the source's
+  `stepBpm(current, delta)`, each defined as a ±1 step through `clampBpm`, because the task line
+  names them and the metronome's buttons need no delta parameter; (b) `clampBpm` carries an
+  `Int` and a `Double` overload because T02's "non-integer input" case is the `Double` path and
+  P1.3's tap tempo produces `60000 / mean` as a `Double` that R1 demands become an integer;
+  (c) the source's documented decisions are ported: round half up FIRST, then clamp
+  (`floor(value + 0.5)`, the source's `Math.round` rule — deliberately NOT `kotlin.math.round`,
+  whose official documentation specifies ties-to-even, so it would answer 120 for 120.5 instead
+  of R1's 121), `+Infinity` clamps to 300, `-Infinity` clamps to 30, and `NaN` throws
+  (`IllegalArgumentException`, the Kotlin analogue of the source's `RangeError`) because NaN
+  has no nearest bound and letting it through would break the integer-in-range invariant for
+  every caller downstream; (d) `increment`/`decrement` sum through the `Double` overload so an
+  `Int.MAX_VALUE` step cannot wrap negative and clamp up to 30 — the one Int-overflow trap a
+  literal `current + 1` would plant; (e) the bounds constants and the ±Infinity branches are
+  asserted inside the 8 named tests rather than as extra tests, honoring T02's "8 JVM" count.
+  No Gradle, kotlinc or test command ran — this host forbids them. Checks observed here instead:
+  the parent read both files in full — the API matches the brief, no N3/R9 token appears
+  (imports are `kotlin.math.floor` and `kotlin.test` only), so PurityTest's `src/main` scan and
+  `detekt.yml`'s `ForbiddenImport` gate pass by construction; and the `kotlin.math.round`
+  claim above was verified against the official Kotlin documentation
+  (kotlinlang.org, `kotlin.math/round`: "ties rounded towards even integer", sample
+  `round(2.5) // 2.0`) before being asserted in a code comment. Moved to `## Verification debt`:
+  `./gradlew :core-domain:test`. Files touched:
+  `core-domain/src/main/kotlin/com/danielneira/setronomo/domain/tempo.kt` (new),
+  `core-domain/src/test/kotlin/com/danielneira/setronomo/domain/TempoTest.kt` (new),
+  `odd/ROADMAP.md` (P1.1's box, one debt line, this line, the L18 boundary below).
+
+- **L18** — 2026-12-13 — slice boundary — the cumulative authored history on `develop` since
+  `main` stands at 1866 authored changed lines across 17 commits once this session's work unit
+  (131 code lines plus this file's tracking lines) lands, past the ~400-line review slice L16
+  already recorded at 1688. This session's own work unit stays inside the ≤400-line budget, so
+  no history rewrite and no split is needed. The delivery shape for publishing (one PR vs
+  chained slices) stays postponed to the owner at PR time, exactly as L16 recorded.
