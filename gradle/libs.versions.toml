@@ -125,6 +125,10 @@ turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 androidx-sqlite = { module = "androidx.sqlite:sqlite", version.ref = "androidxSqlite" }
 androidx-sqlite-bundled-jvm = { module = "androidx.sqlite:sqlite-bundled-jvm", version.ref = "androidxSqlite" }
 
+# P4.3: `AndroidSQLiteDriver` (the framework driver RepositoryProvider opens setronomo.db with) lives in
+# sqlite-framework, the Android artifact of the same androidxSqlite pin. Plan §3 names the row.
+androidx-sqlite-framework = { module = "androidx.sqlite:sqlite-framework", version.ref = "androidxSqlite" }
+
 # N5's ViewModel base class (roadmap P3.2); see the pin's comment above.
 androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "lifecycleViewmodel" }
 

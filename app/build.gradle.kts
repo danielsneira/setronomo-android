@@ -104,6 +104,8 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     // D5's raw SQLite interface; AndroidxSqliteDriver (data/) adapts it to the repository's seam.
     implementation(libs.androidx.sqlite)
+    // P4.3: the framework driver RepositoryProvider opens setronomo.db with (AndroidSQLiteDriver).
+    implementation(libs.androidx.sqlite.framework)
     // N5: MetronomeSessionViewModel; brings kotlinx-coroutines (StateFlow) transitively.
     implementation(libs.androidx.lifecycle.viewmodel)
     // N6's `NavHost` + `NavigationBar` (plan §9.1), 2.9.8 from §3's row.
