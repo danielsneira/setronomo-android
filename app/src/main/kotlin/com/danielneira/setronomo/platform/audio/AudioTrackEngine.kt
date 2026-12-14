@@ -50,6 +50,13 @@ class AudioTrackEngine(private val sampleRate: Int) : BeatScheduler {
     val underrunCount: Int
         get() = synchronized(lock) { track?.underrunCount ?: lastUnderrunCount }
 
+    /** The performance mode the platform actually granted (§7.10), or -1 before the first start / on API < 26. */
+    val performanceMode: Int
+        get() = synchronized(lock) {
+            val audio = track
+            if (audio != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) audio.performanceMode else -1
+        }
+
     override fun scheduleBeat(beat: ScheduledBeat) {
         synchronized(lock) {
             ensureStarted()

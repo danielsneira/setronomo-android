@@ -53,6 +53,9 @@ android {
         // two artifacts stay comparable. P5.3 moves both into `gradle.properties` (plan §10 T27).
         versionCode = 1
         versionName = "0.1.0"
+
+        // P3.8: the on-device DriftHarness (androidTest) runs on AndroidJUnitRunner.
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     compileOptions {
@@ -118,6 +121,11 @@ dependencies {
     testImplementation(libs.turbine)
     // Real SQLite on the host JVM for P2.6's contract runner (§13.1 item 5's first route).
     testImplementation(libs.androidx.sqlite.bundled.jvm)
+
+    // P3.8: T16's instrumentation harness (JUnit 4 is what AndroidJUnitRunner speaks).
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.junit4)
 }
 
 // Gradle's default test task does not run JUnit 5 without this line. `configureEach` covers the
