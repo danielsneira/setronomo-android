@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,10 +27,25 @@ fun songRows(songs: List<Song>): List<SongRow> =
 fun songRowVisible(row: SongRow): String =
     "${row.name} · ${Strings.Format.bpm(row.bpm)} · ${Strings.Format.measure(row.measure)}"
 
+/** R13: the first row has no row above it, so its up control is disabled. */
+fun canMoveUp(index: Int): Boolean = index > 0
+
+/** R13: the last row has no row below it, so its down control is disabled. */
+fun canMoveDown(index: Int, count: Int): Boolean = index < count - 1
+
 /**
- * The songs inside one setlist. Stateless: a tap on a row loads that song (R6), and edit and
- * delete are handed up; the host shows the edit dialog and the R20 `songDeleteConfirm` dialog,
- * so Cancel changes nothing here.
+ * R14: the song advance loads, the one after [currentId] in stored order. `null` when there is no
+ * current song (or it is not in the list) or when it is the last song, which disables advance.
+ */
+fun advanceTarget(songs: List<Song>, currentId: String?): Song? {
+    val index = songs.indexOfFirst { it.id == currentId }
+    return if (index < 0) null else songs.getOrNull(index + 1)
+}
+
+/**
+ * The songs inside one setlist. Stateless: a tap on a row loads that song (R6), and edit, delete,
+ * move and advance are handed up; the host shows the edit dialog and the R20 `songDeleteConfirm`
+ * dialog, so Cancel changes nothing here. Advance hands up the target from [advanceTarget].
  */
 @Composable
 fun SetlistDetailScreen(
@@ -38,22 +53,44 @@ fun SetlistDetailScreen(
     onLoad: (Song) -> Unit,
     onEdit: (Song) -> Unit,
     onDelete: (Song) -> Unit,
+    onMoveUp: (Song) -> Unit,
+    onMoveDown: (Song) -> Unit,
+    onAdvance: (Song) -> Unit,
     modifier: Modifier = Modifier,
+    currentSongId: String? = null,
 ) {
     Column(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (rows.isEmpty()) {
             Text(Strings.Songs.EMPTY)
         } else {
+            val next = advanceTarget(rows.map { it.song }, currentSongId)
+            Control(label = Strings.Songs.ADVANCE, disabled = next == null, onPress = { next?.let(onAdvance) })
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(rows, key = { it.song.id }) { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Control(
-                            label = Strings.Songs.load(row.name),
-                            visible = songRowVisible(row),
-                            onPress = { onLoad(row.song) },
-                        )
-                        Control(label = Strings.Songs.edit(row.name), visible = "✎", onPress = { onEdit(row.song) })
-                        Control(label = Strings.Songs.remove(row.name), visible = "✕", onPress = { onDelete(row.song) })
+                itemsIndexed(rows, key = { _, row -> row.song.id }) { index, row ->
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Control(
+                                label = Strings.Songs.load(row.name),
+                                visible = songRowVisible(row),
+                                onPress = { onLoad(row.song) },
+                            )
+                            Control(label = Strings.Songs.edit(row.name), visible = "✎", onPress = { onEdit(row.song) })
+                            Control(label = Strings.Songs.remove(row.name), visible = "✕", onPress = { onDelete(row.song) })
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Control(
+                                label = Strings.Songs.moveUp(row.name),
+                                visible = Strings.Symbol.MOVE_UP,
+                                disabled = !canMoveUp(index),
+                                onPress = { onMoveUp(row.song) },
+                            )
+                            Control(
+                                label = Strings.Songs.moveDown(row.name),
+                                visible = Strings.Symbol.MOVE_DOWN,
+                                disabled = !canMoveDown(index, rows.size),
+                                onPress = { onMoveDown(row.song) },
+                            )
+                        }
                     }
                 }
             }
