@@ -148,7 +148,7 @@ Two Compose destinations and the dialogs that carry the rules, in dependency ord
   Ref: §10 T22, §5 R6 and R8, §13.1 item 7
 - [x] P4.13 — Add move up/down (R13) and advance (R14, disabled at the last song) to the detail screen.
   Ref: §10 T22, §5 R13 and R14
-- [ ] P4.14 — Add the detail screen's one Start/Stop over the shared session and make the current song unmistakable.
+- [x] P4.14 — Add the detail screen's one Start/Stop over the shared session and make the current song unmistakable.
   Ref: §10 T22, §5 R12, §9.2
 - [ ] P4.15 — Write `EditSongDialog` for the song's name.
   Ref: §10 T22, §5 R5
@@ -281,6 +281,7 @@ Recorded by the sessions below; a session records the check and its command, nev
 - [ ] P4.5 — MetronomeScreenTest's 5 JVM tests run and `MetronomeScreen.kt` compiles — `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin`
 - [ ] P4.6 — SaveSongDialogTest's 4 JVM tests run and `SaveSongDialog.kt` compiles (Material3 `AlertDialog`/`OutlinedTextField` parameter names unverified) — `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin`
 - [ ] P4.13 — SetlistDetailScreenTest's 7 JVM tests run (move availability at first, last and single row; advance mid-list, null at last, null without a current song) and `SetlistDetailScreen.kt` compiles — `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin`
+- [ ] P4.14 — SetlistDetailScreenTest's 9 JVM tests run (the 7 existing plus isCurrent: current by id, and not current without a current id or when the id is not listed) and `SetlistDetailScreen.kt` compiles — `./gradlew :app:testDebugUnitTest :app:compileDebugKotlin`. Not run on this host.
 - [ ] P4.7 — BpmEntryTest's 7 JVM tests (`:core-domain:test`) and BpmEntryDialogTest's 3 JVM tests run; `BpmEntryDialog.kt` compiles — `./gradlew :core-domain:test :app:testDebugUnitTest :app:compileDebugKotlin`
 
 ## Log

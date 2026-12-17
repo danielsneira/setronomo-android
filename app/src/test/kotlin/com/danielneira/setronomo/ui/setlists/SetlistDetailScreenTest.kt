@@ -63,4 +63,16 @@ class SetlistDetailScreenTest {
         assertNull(advanceTarget(listOf(first, second), null))
         assertNull(advanceTarget(listOf(first, second), "gone"))
     }
+
+    @Test
+    fun `only the song whose id the session holds is current, so its row is selected (R6)`() {
+        assertTrue(isCurrent(second, "s2"))
+        assertFalse(isCurrent(first, "s2"))
+    }
+
+    @Test
+    fun `no song is current without a current id or when the id is not listed`() {
+        assertFalse(isCurrent(first, null))
+        assertFalse(isCurrent(first, "gone"))
+    }
 }
